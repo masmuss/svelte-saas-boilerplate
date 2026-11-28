@@ -128,7 +128,7 @@ Hot shared components may import a sibling feature file directly instead of its 
 
 Before calling work done:
 
-1. Run `bun run check`, `bun run lint`, and `bun run build`.
+1. Run `bun run check`, `bun run lint`, and `bun run --bun build`.
 2. Run `bun run test` or the relevant Vitest project or test file. Start the DB first for integration tests.
 3. Confirm no layer rule above was broken: no feature importing `$lib/server`, no `$lib/server` import in a component, no lucide import, no `space-y-*`.
 4. Review `git diff` for accidental changes to generated UI or unrelated files.
