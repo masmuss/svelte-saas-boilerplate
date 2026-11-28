@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { REDIS_URL } from '$app/env/private';
 import { createClient } from 'redis';
 import { createRedisRateLimitStore } from './rate-limit-redis.ts';
 import {
@@ -29,7 +30,7 @@ export async function consumeRateLimit(
 }
 
 function getRateLimitStore(): RateLimitStore {
-	const redisUrl = process.env.REDIS_URL;
+	const redisUrl = REDIS_URL;
 	if (!redisUrl) return memoryStore;
 	if (!redisStore) {
 		const client = createClient({ url: redisUrl });
