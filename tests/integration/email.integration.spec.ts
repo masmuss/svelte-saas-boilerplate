@@ -6,6 +6,34 @@ import { sendEmail } from '#lib/server/email/index.ts';
 import { MAX_EMAIL_ATTEMPTS, processEmailOutbox } from '#lib/server/email/outbox.ts';
 import type { EmailProvider } from '#lib/server/email/provider.ts';
 
+const SENT_BATCH = { claimed: 1, sent: 1, failed: 0, dead: 0 };
+const FAILED_BATCH = { claimed: 1, sent: 0, failed: 1, dead: 0 };
+const DEAD_BATCH = { claimed: 1, sent: 0, failed: 0, dead: 1 };
+
+function successfulProvider(providerMessageId: string): EmailProvider {
+	return { name: 'test', send: vi.fn().mockResolvedValue({ id: providerMessageId }) };
+}
+
+function failingProvider(errorMessage: string): EmailProvider {
+	return { name: 'test', send: vi.fn().mockRejectedValue(new Error(errorMessage)) };
+}
+
+function processBatch(provider: EmailProvider, workerId = 'worker-1') {
+	return processEmailOutbox({ database: db, provider, workerId, limit: 10 });
+}
+
+async function getMessage(id: string) {
+	const [row] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+	return row;
+}
+
+async function makeMessageDue(id: string) {
+	await db
+		.update(emailMessage)
+		.set({ nextAttemptAt: new Date(Date.now() - 1_000) })
+		.where(eq(emailMessage.id, id));
+}
+
 describe('email outbox', () => {
 	beforeEach(async () => {
 		await db.execute(sql`TRUNCATE TABLE ${emailMessage}`);
@@ -20,32 +48,20 @@ describe('email outbox', () => {
 	}
 
 	it('queues email without delivering it immediately', async () => {
-		const id = await sendEmail({
-			to: 'recipient@example.com',
-			template: 'notification',
-			payload: { title: 'Hello', body: 'Test message' }
-		});
-		const [row] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+		const id = await queueMessage();
+		const row = await getMessage(id);
 
 		expect(row).toMatchObject({ id, status: 'queued', attempts: 0, sentAt: null });
 	});
 
 	it('delivers a queued message and records the provider result', async () => {
 		const id = await queueMessage();
-		const provider: EmailProvider = {
-			name: 'test',
-			send: vi.fn().mockResolvedValue({ id: 'provider-message-1' })
-		};
+		const provider = successfulProvider('provider-message-1');
 
-		const result = await processEmailOutbox({
-			database: db,
-			provider,
-			workerId: 'worker-1',
-			limit: 10
-		});
-		const [row] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+		const result = await processBatch(provider);
+		const row = await getMessage(id);
 
-		expect(result).toEqual({ claimed: 1, sent: 1, failed: 0, dead: 0 });
+		expect(result).toEqual(SENT_BATCH);
 		expect(row).toMatchObject({
 			status: 'sent',
 			provider: 'test',
@@ -65,21 +81,17 @@ describe('email outbox', () => {
 				.mockRejectedValueOnce(new Error('Temporary failure'))
 				.mockResolvedValueOnce({ id: 'provider-message-2' })
 		};
-		const input = { database: db, provider, workerId: 'worker-1', limit: 10 };
 
-		const first = await processEmailOutbox(input);
-		const [failed] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
-		await db
-			.update(emailMessage)
-			.set({ nextAttemptAt: new Date(Date.now() - 1_000) })
-			.where(eq(emailMessage.id, id));
-		const second = await processEmailOutbox(input);
-		const [sent] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+		const first = await processBatch(provider);
+		const failed = await getMessage(id);
+		await makeMessageDue(id);
+		const second = await processBatch(provider);
+		const sent = await getMessage(id);
 
-		expect(first).toEqual({ claimed: 1, sent: 0, failed: 1, dead: 0 });
+		expect(first).toEqual(FAILED_BATCH);
 		expect(failed).toMatchObject({ status: 'failed', attempts: 1, error: 'Temporary failure' });
 		expect(failed?.nextAttemptAt?.getTime()).toBeGreaterThan(Date.now());
-		expect(second).toEqual({ claimed: 1, sent: 1, failed: 0, dead: 0 });
+		expect(second).toEqual(SENT_BATCH);
 		expect(sent).toMatchObject({ status: 'sent', attempts: 2, error: null });
 	});
 
@@ -89,20 +101,11 @@ describe('email outbox', () => {
 			.update(emailMessage)
 			.set({ attempts: MAX_EMAIL_ATTEMPTS - 1 })
 			.where(eq(emailMessage.id, id));
-		const provider: EmailProvider = {
-			name: 'test',
-			send: vi.fn().mockRejectedValue(new Error('Permanent failure'))
-		};
 
-		const result = await processEmailOutbox({
-			database: db,
-			provider,
-			workerId: 'worker-1',
-			limit: 10
-		});
-		const [row] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+		const result = await processBatch(failingProvider('Permanent failure'));
+		const row = await getMessage(id);
 
-		expect(result).toEqual({ claimed: 1, sent: 0, failed: 0, dead: 1 });
+		expect(result).toEqual(DEAD_BATCH);
 		expect(row).toMatchObject({
 			status: 'dead',
 			attempts: MAX_EMAIL_ATTEMPTS,
@@ -121,20 +124,11 @@ describe('email outbox', () => {
 				lockedBy: 'worker-old'
 			})
 			.where(eq(emailMessage.id, id));
-		const provider: EmailProvider = {
-			name: 'test',
-			send: vi.fn().mockResolvedValue({ id: 'provider-message-3' })
-		};
 
-		const result = await processEmailOutbox({
-			database: db,
-			provider,
-			workerId: 'worker-new',
-			limit: 10
-		});
-		const [row] = await db.select().from(emailMessage).where(eq(emailMessage.id, id));
+		const result = await processBatch(successfulProvider('provider-message-3'), 'worker-new');
+		const row = await getMessage(id);
 
-		expect(result).toEqual({ claimed: 1, sent: 1, failed: 0, dead: 0 });
+		expect(result).toEqual(SENT_BATCH);
 		expect(row).toMatchObject({ status: 'sent', attempts: 1, lockedBy: null });
 	});
 });
