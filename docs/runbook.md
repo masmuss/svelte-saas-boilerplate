@@ -67,7 +67,7 @@ HOST=0.0.0.0 PORT=3000 node build
 
 ## Security notes
 
-- Auth form actions and Better Auth client endpoints are rate limited in-process. Use a shared store such as Redis only when running multiple instances.
+- Auth form actions use Redis when `REDIS_URL` is configured, so limits are shared across instances. Without Redis, the limiter uses process-local memory and is suitable only for single-instance deployments. Redis errors fail the request instead of silently bypassing the limit.
 - Billing provider adapters must verify webhook signatures and discard stale or out-of-order snapshots before calling `syncSubscriptionFromEvent()`. Resolve quota limits from current entitlements before calling `consumeQuota()`.
 - `bun audit` reports moderate dev-only advisories in `esbuild` and `minimatch`; transitive ranges currently block an in-range fix. Review again when upstream ranges change.
 - Security headers, CSP, HSTS and structured server error logging are configured in `src/hooks.server.ts`. SvelteKit adds nonce/hash-based script CSP; `style-src` retains `'unsafe-inline'` for existing inline styles.

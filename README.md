@@ -74,7 +74,7 @@ Database-backed integration tests live in `tests/integration` and expect the Pos
 
 The build uses `@sveltejs/adapter-node` and produces a self-hosted server in `build/`. The Dockerfile also bundles the email worker as `build/email-worker.js`.
 
-Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. `DATABASE_URL` must point to a database reachable from the container.
+Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. Set `REDIS_URL` to share auth rate limits across instances; without it, the limiter uses process-local memory. `DATABASE_URL` must point to a database reachable from the container.
 
 ```bash
 bun run db:migrate
