@@ -120,7 +120,7 @@ describe('email outbox', () => {
 			.update(emailMessage)
 			.set({
 				status: 'processing',
-				lockedAt: new Date(Date.now() - 60_000),
+				lockedAt: new Date(Date.now() - 120_000),
 				lockedBy: 'worker-old'
 			})
 			.where(eq(emailMessage.id, id));

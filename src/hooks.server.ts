@@ -10,18 +10,6 @@ import { getEntitlements, NO_ENTITLEMENTS } from '#lib/server/billing/entitlemen
 
 const PLATFORM_ROLES = ['platform_admin', 'platform_support'] as const;
 
-const CSP = [
-	"default-src 'self'",
-	"script-src 'self' 'unsafe-inline'",
-	"style-src 'self' 'unsafe-inline'",
-	"img-src 'self' data: https:",
-	"font-src 'self' data:",
-	"connect-src 'self'",
-	"frame-ancestors 'none'",
-	"base-uri 'self'",
-	"form-action 'self'"
-].join('; ');
-
 function withSecurityHeaders(response: Response): Response {
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
@@ -29,7 +17,6 @@ function withSecurityHeaders(response: Response): Response {
 	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
 	if (!dev) {
-		response.headers.set('Content-Security-Policy', CSP);
 		response.headers.set(
 			'Strict-Transport-Security',
 			'max-age=31536000; includeSubDomains; preload'

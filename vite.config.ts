@@ -15,6 +15,21 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:', 'https:'],
+					'font-src': ['self', 'data:'],
+					'connect-src': ['self'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			},
+
 			// adapter-node produces a self-hosted Node server in build/.
 			adapter: adapter(),
 			experimental: { remoteFunctions: true }
