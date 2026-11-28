@@ -69,7 +69,7 @@ bun run check
 bun run lint
 bun run test
 bun run test:e2e
-bun run build
+bun run --bun build
 ```
 
 All passed after the fixes. Lighthouse was re-run on every audited route with the results above.

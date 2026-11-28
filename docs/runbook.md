@@ -8,7 +8,7 @@ cp .env.example .env
 bun run db:start
 bun run db:migrate
 bun run db:seed
-bun run dev
+bun run --bun dev
 ```
 
 Run the email worker in a second terminal so verification, reset, and invitation emails are delivered:
@@ -26,7 +26,7 @@ bun run check
 bun run lint
 bun run test
 bun run test:e2e
-bun run build
+bun run --bun build
 ```
 
 Integration tests expect the Postgres container from `compose.yaml` on port `5433`.
@@ -41,7 +41,7 @@ Integration tests expect the Postgres container from `compose.yaml` on port `543
 
 ## Deployment
 
-Build uses `@sveltejs/adapter-node` and outputs a server to `build/`. The Dockerfile uses Node 24, runs as a non-root user, includes a `/health` healthcheck, and bundles the email worker as `build/email-worker.js`.
+Build uses `@sveltejs/adapter-bun` and outputs a standalone Bun server to `build/`. The Dockerfile runs Bun as a non-root user, includes a `/health` healthcheck, and bundles the email worker as `build/email-worker.js`.
 
 Required environment:
 
@@ -55,12 +55,12 @@ Optional:
 - `RESEND_API_KEY`
 - `EMAIL_FROM`
 
-Email is queued in the database and delivered asynchronously. Run `bun run email:worker` locally, or `node build/email-worker.js` in the runtime image, as a separate process. Delivery is at-least-once, so provider adapters should use idempotency keys when supported.
+Email is queued in the database and delivered asynchronously. Run `bun run email:worker` locally, or `bun build/email-worker.js` in the runtime image, as a separate process. Delivery is at-least-once, so provider adapters should use idempotency keys when supported.
 
 Start with:
 
 ```bash
-HOST=0.0.0.0 PORT=3000 node build
+HOST=0.0.0.0 PORT=3000 bun ./build
 ```
 
 `GET /health` checks database connectivity and returns `{ "status": "ok" }` or HTTP 503.

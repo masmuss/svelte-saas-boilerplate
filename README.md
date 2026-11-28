@@ -18,7 +18,7 @@ cp .env.example .env
 bun run db:start
 bun run db:migrate
 bun run db:seed
-bun run dev
+bun run --bun dev
 ```
 
 Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults to the `console` provider; set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` to send real mail.
@@ -27,9 +27,9 @@ Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults 
 
 | Command                      | Purpose                               |
 | ---------------------------- | ------------------------------------- |
-| `bun run dev`                | Start the dev server                  |
-| `bun run build`              | Production build                      |
-| `bun run preview`            | Preview the production build          |
+| `bun run --bun dev`          | Start the Bun dev server              |
+| `bun run --bun build`        | Production build                      |
+| `bun run --bun preview`      | Preview the production build          |
 | `bun run check`              | `svelte-kit sync` + `svelte-check`    |
 | `bun run lint`               | Prettier check + ESLint               |
 | `bun run format`             | Prettier write                        |
@@ -72,13 +72,13 @@ Database-backed integration tests live in `tests/integration` and expect the Pos
 
 ## Deployment
 
-The build uses `@sveltejs/adapter-node` and produces a self-hosted server in `build/`. The Dockerfile also bundles the email worker as `build/email-worker.js`.
+The build uses `@sveltejs/adapter-bun` and produces a standalone Bun server in `build/`. The Dockerfile runs Bun as a non-root user, includes a `/health` healthcheck, and bundles the email worker as `build/email-worker.js`.
 
 Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. Set `REDIS_URL` to share auth rate limits across instances; without it, the limiter uses process-local memory. `DATABASE_URL` must point to a database reachable from the container.
 
 ```bash
 bun run db:migrate
-HOST=0.0.0.0 PORT=3000 node build
+HOST=0.0.0.0 PORT=3000 bun ./build
 ```
 
 Run the email worker as a separate process:
@@ -92,7 +92,7 @@ For Docker, build the image and run the web and worker processes separately. The
 ```bash
 docker build -t svelte-saas-boilerplate .
 docker run --env-file .env -p 3000:3000 svelte-saas-boilerplate
-docker run --env-file .env svelte-saas-boilerplate node build/email-worker.js
+docker run --env-file .env svelte-saas-boilerplate bun build/email-worker.js
 ```
 
 CI runs migrations, `check`, `lint`, tests and the production build on pushes to `dev`/`main` and on pull requests.
