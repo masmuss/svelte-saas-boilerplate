@@ -1,0 +1,17 @@
+.git
+.github
+node_modules
+build
+.svelte-kit
+.output
+coverage
+test-results
+playwright-report
+blob-report
+.env
+.env.*
+!.env.example
+*.log
+docs
+e2e
+tests
