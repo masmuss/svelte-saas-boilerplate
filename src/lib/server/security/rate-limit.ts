@@ -1,6 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { REDIS_URL } from '$app/env/private';
-import { createClient } from 'redis';
 import { createRedisRateLimitStore } from './rate-limit-redis.ts';
 import {
 	MemoryRateLimitStore,
@@ -9,7 +8,7 @@ import {
 } from './rate-limit-store.ts';
 
 const memoryStore = new MemoryRateLimitStore();
-let redisStore: RateLimitStore | undefined;
+let redisStore: Promise<RateLimitStore> | undefined;
 
 export function rateLimitKey(event: RequestEvent, action: string): string {
 	return `${action}:${event.getClientAddress()}`;
@@ -26,16 +25,26 @@ export async function consumeRateLimit(
 	if (!Number.isInteger(windowMs) || windowMs < 0) {
 		throw new RangeError('Rate limit window must be a non-negative integer');
 	}
-	return getRateLimitStore().consume(key, max, windowMs);
+	const store = await getRateLimitStore();
+	return store.consume(key, max, windowMs);
 }
 
-function getRateLimitStore(): RateLimitStore {
-	const redisUrl = REDIS_URL;
-	if (!redisUrl) return memoryStore;
+async function getRateLimitStore(): Promise<RateLimitStore> {
+	if (!REDIS_URL) return memoryStore;
 	if (!redisStore) {
-		const client = createClient({ url: redisUrl });
-		client.on('error', (error) => console.error('[rate-limit]', error.message));
-		redisStore = createRedisRateLimitStore(client);
+		redisStore = import('bun').then(({ RedisClient }) => {
+			const client = new RedisClient(REDIS_URL);
+			client.onclose = (error) => {
+				if (error) console.error('[rate-limit]', error.message);
+			};
+			return createRedisRateLimitStore(client);
+		});
 	}
-	return redisStore;
+
+	try {
+		return await redisStore;
+	} catch (error) {
+		redisStore = undefined;
+		throw error;
+	}
 }

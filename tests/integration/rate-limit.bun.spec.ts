@@ -1,18 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { createClient } from 'redis';
+import { describe, expect, test } from 'bun:test';
+import { RedisClient } from 'bun';
 import { createRedisRateLimitStore } from '#lib/server/security/rate-limit-redis.ts';
 
-describe('Redis rate limiter', () => {
-	it('enforces one atomic limit across separate clients', async () => {
+describe('Bun Redis rate limiter', () => {
+	test('enforces one atomic limit across separate clients', async () => {
 		const url = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
-		const firstClient = createClient({ url });
-		const secondClient = createClient({ url });
-		await Promise.all([firstClient.connect(), secondClient.connect()]);
+		const firstClient = new RedisClient(url);
+		const secondClient = new RedisClient(url);
 
 		try {
 			const first = createRedisRateLimitStore(firstClient);
 			const second = createRedisRateLimitStore(secondClient);
-			const key = `rate-limit:test:${crypto.randomUUID()}`;
+			const key = `test:${crypto.randomUUID()}`;
 			const stores = [first, second];
 			const results = await Promise.all(
 				Array.from({ length: 12 }, (_, index) =>
@@ -24,9 +23,10 @@ describe('Redis rate limiter', () => {
 			expect(results.filter((result) => result.allowed)).toHaveLength(5);
 			expect(blocked.allowed).toBe(false);
 			expect(blocked.retryAfter).toBeGreaterThan(0);
-			await firstClient.del(key);
+			await firstClient.del(`rate-limit:${key}`);
 		} finally {
-			await Promise.all([firstClient.quit(), secondClient.quit()]);
+			firstClient.close();
+			secondClient.close();
 		}
 	});
 });

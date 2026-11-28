@@ -1,4 +1,4 @@
-import type { RedisClientType } from 'redis';
+import type { RedisClient } from 'bun';
 import type { RateLimitResult, RateLimitStore } from './rate-limit-store.ts';
 
 const INCREMENT_SCRIPT = `
@@ -12,9 +12,8 @@ return { count, ttl }
 
 export class RedisRateLimitStore implements RateLimitStore {
 	readonly name = 'redis' as const;
-	private connection: Promise<void> | undefined;
 
-	constructor(private readonly client: RedisClientType) {}
+	constructor(private readonly client: RedisClient) {}
 
 	async consume(key: string, max: number, windowMs: number): Promise<RateLimitResult> {
 		if (!Number.isInteger(max) || max <= 0) {
@@ -24,11 +23,12 @@ export class RedisRateLimitStore implements RateLimitStore {
 			throw new RangeError('Rate limit window must be a positive integer');
 		}
 
-		await this.connect();
-		const result = (await this.client.eval(INCREMENT_SCRIPT, {
-			keys: [`rate-limit:${key}`],
-			arguments: [String(windowMs)]
-		})) as [number, number];
+		const result = (await this.client.send('EVAL', [
+			INCREMENT_SCRIPT,
+			'1',
+			`rate-limit:${key}`,
+			String(windowMs)
+		])) as [number, number];
 		const [count, ttl] = result;
 
 		return {
@@ -38,23 +38,10 @@ export class RedisRateLimitStore implements RateLimitStore {
 	}
 
 	async close(): Promise<void> {
-		if (this.client.isOpen) await this.client.quit();
-	}
-
-	private async connect(): Promise<void> {
-		if (this.client.isOpen) return;
-		if (!this.connection) {
-			this.connection = this.client.connect().then(() => undefined);
-		}
-		try {
-			await this.connection;
-		} catch (error) {
-			this.connection = undefined;
-			throw error;
-		}
+		this.client.close();
 	}
 }
 
-export function createRedisRateLimitStore(client: RedisClientType): RedisRateLimitStore {
+export function createRedisRateLimitStore(client: RedisClient): RedisRateLimitStore {
 	return new RedisRateLimitStore(client);
 }

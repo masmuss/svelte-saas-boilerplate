@@ -25,6 +25,7 @@ Seed login: `seed@example.com` / `Seed.Pass.123!`.
 bun run check
 bun run lint
 bun run test
+bun run test:bun
 bun run test:e2e
 bun run --bun build
 ```
@@ -67,7 +68,7 @@ HOST=0.0.0.0 PORT=3000 bun ./build
 
 ## Security notes
 
-- Auth form actions use Redis when `REDIS_URL` is configured, so limits are shared across instances. Without Redis, the limiter uses process-local memory and is suitable only for single-instance deployments. Redis errors fail the request instead of silently bypassing the limit.
+- Auth form actions use `Bun.redis` when `REDIS_URL` is configured, so limits are shared across instances. Without Redis, the limiter uses process-local memory and is suitable only for single-instance deployments. Redis errors fail the request instead of silently bypassing the limit. Bun's native client requires Redis 7.2 or newer.
 - Billing provider adapters must verify webhook signatures and discard stale or out-of-order snapshots before calling `syncSubscriptionFromEvent()`. Resolve quota limits from current entitlements before calling `consumeQuota()`.
 - `bun audit` reports moderate dev-only advisories in `esbuild` and `minimatch`; transitive ranges currently block an in-range fix. Review again when upstream ranges change.
 - Security headers, CSP, HSTS and structured server error logging are configured in `src/hooks.server.ts`. SvelteKit adds nonce/hash-based script CSP; `style-src` retains `'unsafe-inline'` for existing inline styles.
