@@ -23,6 +23,15 @@ test('protected dashboard redirects to login', async ({ page }) => {
 	await expect(page).toHaveURL(/\/auth\/login/);
 });
 
+test('uses a nonce-based script CSP without unsafe-inline', async ({ request }) => {
+	const response = await request.get('/');
+	const csp = response.headers()['content-security-policy'] ?? '';
+
+	expect(csp).toContain("script-src 'self'");
+	expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+	expect(csp).toMatch(/'nonce-[^']+'/);
+});
+
 test('health endpoint reports ok', async ({ request }) => {
 	const response = await request.get('/health');
 	expect(response.ok()).toBeTruthy();
