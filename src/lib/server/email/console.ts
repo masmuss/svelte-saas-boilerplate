@@ -1,4 +1,3 @@
-import { dev } from '$app/env';
 import type { EmailMessage, EmailResult } from './provider.ts';
 
 /**
@@ -8,7 +7,7 @@ import type { EmailMessage, EmailResult } from './provider.ts';
 export const consoleProvider = {
 	name: 'console',
 	async send(message: EmailMessage): Promise<EmailResult> {
-		if (dev) {
+		if (process.env.NODE_ENV !== 'production') {
 			console.info(`[email:${message.subject}] to=${message.to}\n${message.text}`);
 		}
 		return {};

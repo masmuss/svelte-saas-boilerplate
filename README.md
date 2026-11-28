@@ -25,18 +25,20 @@ Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults 
 
 ## Scripts
 
-| Command              | Purpose                            |
-| -------------------- | ---------------------------------- |
-| `bun run dev`        | Start the dev server               |
-| `bun run build`      | Production build                   |
-| `bun run preview`    | Preview the production build       |
-| `bun run check`      | `svelte-kit sync` + `svelte-check` |
-| `bun run lint`       | Prettier check + ESLint            |
-| `bun run format`     | Prettier write                     |
-| `bun run test`       | Run all Vitest projects            |
-| `bun run test:e2e`   | Run Playwright smoke tests         |
-| `bun run db:migrate` | Apply generated Drizzle migrations |
-| `bun run db:seed`    | Seed a local demo workspace        |
+| Command                      | Purpose                               |
+| ---------------------------- | ------------------------------------- |
+| `bun run dev`                | Start the dev server                  |
+| `bun run build`              | Production build                      |
+| `bun run preview`            | Preview the production build          |
+| `bun run check`              | `svelte-kit sync` + `svelte-check`    |
+| `bun run lint`               | Prettier check + ESLint               |
+| `bun run format`             | Prettier write                        |
+| `bun run test`               | Run all Vitest projects               |
+| `bun run test:e2e`           | Run Playwright smoke tests            |
+| `bun run playwright:install` | Install the locked Playwright browser |
+| `bun run email:worker`       | Process the email outbox              |
+| `bun run db:migrate`         | Apply generated Drizzle migrations    |
+| `bun run db:seed`            | Seed a local demo workspace           |
 
 ## Architecture
 
@@ -45,7 +47,7 @@ Thin SvelteKit controllers in `src/routes`, feature views in `src/lib/features`,
 - `src/lib/server/auth` — session helpers and auth error mapping
 - `src/lib/server/authz` — roles, permission vocabulary and resolution
 - `src/lib/server/billing`: provider-agnostic entitlements, transactional sync, event idempotency, and atomic quotas
-- `src/lib/server/email` — provider port with console and Resend adapters
+- `src/lib/server/email`: provider port, transactional outbox, retry/backoff, dead-letter, and worker
 - `src/lib/server/notifications` — audience-targeted notifications
 - `src/lib/server/db` — Drizzle schemas and client
 
@@ -70,13 +72,27 @@ Database-backed integration tests live in `tests/integration` and expect the Pos
 
 ## Deployment
 
-The build uses `@sveltejs/adapter-node` and produces a self-hosted server in `build/`.
+The build uses `@sveltejs/adapter-node` and produces a self-hosted server in `build/`. The Dockerfile also bundles the email worker as `build/email-worker.js`.
 
-Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`.
+Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. `DATABASE_URL` must point to a database reachable from the container.
 
 ```bash
 bun run db:migrate
 HOST=0.0.0.0 PORT=3000 node build
+```
+
+Run the email worker as a separate process:
+
+```bash
+bun run email:worker
+```
+
+For Docker, build the image and run the web and worker processes separately. The web container includes a `/health` healthcheck.
+
+```bash
+docker build -t svelte-saas-boilerplate .
+docker run --env-file .env -p 3000:3000 svelte-saas-boilerplate
+docker run --env-file .env svelte-saas-boilerplate node build/email-worker.js
 ```
 
 CI runs migrations, `check`, `lint`, tests and the production build on pushes to `dev`/`main` and on pull requests.

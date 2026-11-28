@@ -11,6 +11,12 @@ bun run db:seed
 bun run dev
 ```
 
+Run the email worker in a second terminal so verification, reset, and invitation emails are delivered:
+
+```bash
+bun run email:worker
+```
+
 Seed login: `seed@example.com` / `Seed.Pass.123!`.
 
 ## Verification
@@ -35,7 +41,7 @@ Integration tests expect the Postgres container from `compose.yaml` on port `543
 
 ## Deployment
 
-Build uses `@sveltejs/adapter-node` and outputs a server to `build/`.
+Build uses `@sveltejs/adapter-node` and outputs a server to `build/`. The Dockerfile uses Node 24, runs as a non-root user, includes a `/health` healthcheck, and bundles the email worker as `build/email-worker.js`.
 
 Required environment:
 
@@ -48,6 +54,8 @@ Optional:
 - `EMAIL_PROVIDER=resend`
 - `RESEND_API_KEY`
 - `EMAIL_FROM`
+
+Email is queued in the database and delivered asynchronously. Run `bun run email:worker` locally, or `node build/email-worker.js` in the runtime image, as a separate process. Delivery is at-least-once, so provider adapters should use idempotency keys when supported.
 
 Start with:
 
