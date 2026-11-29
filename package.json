@@ -14,7 +14,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "bun run test:unit -- --run",
-		"test:bun": "bun test tests/integration/rate-limit.bun.spec.ts",
+		"test:bun": "bun test tests/integration/*.bun.spec.ts",
 		"test:e2e": "playwright test",
 		"playwright:install": "playwright install --with-deps chromium",
 		"email:worker": "bun scripts/email-worker.ts",

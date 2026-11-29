@@ -36,7 +36,7 @@ Use bun. `bun.lock` is the single lockfile and the source of truth for installs.
 | sveltekit-superforms + formsnap + zod4 | Forms. Schemas in feature `schema.ts`, client setup in `state/*.svelte.ts` factories, server validation in actions. |
 | Zod                                    | Single validation source for form schemas and action input.                                                         |
 | Better Auth                            | Auth server in `$lib/server/auth.ts`, client in `$lib/auth-client.ts`, request bridge in `hooks.server.ts`.         |
-| Drizzle ORM + postgres                 | Database access. Server-only, under `src/lib/server/db/`.                                                           |
+| Drizzle ORM + Bun SQL                  | Database access. Server-only, under `src/lib/server/db/`.                                                           |
 | Vitest                                 | Unit, component and DB integration tests.                                                                           |
 | mode-watcher                           | Theme mode in `src/lib/components/theme-menu.svelte`.                                                               |
 

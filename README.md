@@ -7,7 +7,7 @@ SvelteKit 2 / Svelte 5 starter with authentication, organizations, RBAC, billing
 - bun as the package manager (`bun.lock` is the only lockfile)
 - SvelteKit 2, Svelte 5 runes
 - shadcn-svelte (vega style, phosphor icons) + Tailwind CSS 4
-- Better Auth with Drizzle ORM and PostgreSQL
+- Better Auth with Drizzle ORM, Bun SQL, and PostgreSQL
 - Vitest (unit, component and integration projects)
 
 ## Setup
@@ -50,7 +50,7 @@ Thin SvelteKit controllers in `src/routes`, feature views in `src/lib/features`,
 - `src/lib/server/billing`: provider-agnostic entitlements, transactional sync, event idempotency, and atomic quotas
 - `src/lib/server/email`: provider port, transactional outbox, retry/backoff, dead-letter, and worker
 - `src/lib/server/notifications` — audience-targeted notifications
-- `src/lib/server/db` — Drizzle schemas and client
+- `src/lib/server/db` — Drizzle schemas and Bun SQL client
 
 Request-scoped `locals` are populated once in `src/hooks.server.ts`. See `docs/architecture.md` for the full layer map and dependency rules.
 

@@ -1,14 +1,11 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from '#lib/server/db/schema.ts';
+import { createBunDatabase } from '#lib/server/db/client.ts';
 import { processEmailOutbox } from '#lib/server/email/outbox.ts';
 import { getEmailProvider } from '#lib/server/email/provider-factory.ts';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is not set');
 
-const client = postgres(databaseUrl);
-const database = drizzle(client, { schema });
+const { db: database, close } = await createBunDatabase(databaseUrl);
 const workerId = `email-${process.pid}-${crypto.randomUUID()}`;
 let stopping = false;
 
@@ -42,11 +39,11 @@ async function run() {
 			await delay(5_000);
 		}
 	}
-	await client.end();
+	await close();
 }
 
 run().catch(async (error) => {
 	console.error('[email-worker]', error instanceof Error ? error.message : String(error));
-	await client.end();
+	await close();
 	process.exitCode = 1;
 });
