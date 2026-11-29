@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
-	import * as Alert from '#lib/components/ui/alert/index.js';
+	import PermissionDenied from '#lib/components/permission-denied.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { ProjectCreateForm, ProjectList } from '#lib/features/projects/index.js';
@@ -15,12 +15,10 @@
 </svelte:head>
 
 {#if !data.allowed}
-	<Alert.Root>
-		<Alert.Title>Access denied</Alert.Title>
-		<Alert.Description>
-			Your role does not include permission to view projects for this organization.
-		</Alert.Description>
-	</Alert.Root>
+	<PermissionDenied
+		title="Projects unavailable"
+		description="Your role does not include permission to view projects for this organization."
+	/>
 {:else}
 	<div class="flex flex-col gap-6">
 		<div class="flex flex-col gap-1">
@@ -43,12 +41,13 @@
 		{/if}
 
 		{#if loading}
-			<div class="flex flex-col gap-3">
+			<div class="flex flex-col gap-3" role="status" aria-live="polite" aria-busy="true">
+				<span class="sr-only">Loading projects</span>
 				<Skeleton class="h-24 w-full" />
 				<Skeleton class="h-24 w-full" />
 			</div>
 		{:else}
-			<ProjectList projects={data.projects} canDelete={data.canDelete} />
+			<ProjectList projects={data.projects} canCreate={data.canCreate} canDelete={data.canDelete} />
 		{/if}
 	</div>
 {/if}

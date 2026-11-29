@@ -13,12 +13,13 @@ export const load: PageServerLoad = async () => ({
 
 export const actions: Actions = {
 	default: async (event) => {
+		const form = await superValidate(event, zod4(forgotPasswordSchema));
 		const limit = await consumeRateLimit(rateLimitKey(event, 'forgot-password'), 3, 300_000);
 		if (!limit.allowed) {
-			return fail(429, { message: `Too many attempts. Try again in ${limit.retryAfter}s.` });
+			form.message = `Too many attempts. Try again in ${limit.retryAfter}s.`;
+			return fail(429, { form });
 		}
 
-		const form = await superValidate(event, zod4(forgotPasswordSchema));
 		if (!form.valid) return fail(400, { form });
 
 		try {

@@ -9,6 +9,7 @@
 	let { data }: PageProps = $props();
 
 	const canUpdate = $derived(hasPermission(data.permissions, 'organization:update'));
+	const canViewMembers = $derived(hasPermission(data.permissions, 'ac:read'));
 </script>
 
 <svelte:head>
@@ -39,7 +40,9 @@
 				{:else}
 					<p class="text-sm text-muted-foreground">Your role cannot change organization details.</p>
 				{/if}
-				<Button href={resolve('/dashboard/members')} variant="outline">Manage members</Button>
+				{#if canViewMembers}
+					<Button href={resolve('/dashboard/members')} variant="outline">Manage members</Button>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 	{:else}

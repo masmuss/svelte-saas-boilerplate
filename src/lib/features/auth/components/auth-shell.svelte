@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { Separator } from '#lib/components/ui/separator/index.js';
 	import CardsThreeIcon from 'phosphor-svelte/lib/CardsThree';
+	import CheckIcon from 'phosphor-svelte/lib/Check';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -24,7 +26,40 @@
 			</div>
 		</div>
 	</div>
-	<div class="relative hidden items-center justify-center bg-muted lg:flex" aria-hidden="true">
-		<CardsThreeIcon class="size-16 text-muted-foreground/40" weight="thin" aria-hidden="true" />
-	</div>
+	<aside
+		class="hidden items-center justify-center bg-muted p-10 lg:flex"
+		aria-label="About Svelte Boilerplate"
+	>
+		<div class="flex max-w-md flex-col gap-6">
+			<div class="flex flex-col gap-2">
+				<span
+					class="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
+				>
+					<CardsThreeIcon class="size-5" aria-hidden="true" />
+				</span>
+				<h2 class="font-heading text-2xl font-medium tracking-tight">
+					One workspace for your team
+				</h2>
+				<p class="text-sm text-muted-foreground">
+					Authentication, organization roles, billing entitlements and notifications in a single
+					SvelteKit starter.
+				</p>
+			</div>
+			<Separator />
+			<ul class="flex flex-col gap-3 text-sm">
+				<li class="flex items-center gap-2">
+					<CheckIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+					Role-based access per organization
+				</li>
+				<li class="flex items-center gap-2">
+					<CheckIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+					Plan entitlements and usage history
+				</li>
+				<li class="flex items-center gap-2">
+					<CheckIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+					Scoped notifications with read state
+				</li>
+			</ul>
+		</div>
+	</aside>
 </main>

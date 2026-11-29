@@ -18,7 +18,7 @@ cp .env.example .env
 bun run db:start
 bun run db:migrate
 bun run db:seed
-bun run --bun dev
+bun run dev
 ```
 
 Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults to the `console` provider; set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` to send real mail.
@@ -27,7 +27,7 @@ Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults 
 
 | Command                      | Purpose                               |
 | ---------------------------- | ------------------------------------- |
-| `bun run --bun dev`          | Start the Bun dev server              |
+| `bun run dev`                | Start the Bun dev server              |
 | `bun run --bun build`        | Production build                      |
 | `bun run --bun preview`      | Preview the production build          |
 | `bun run check`              | `svelte-kit sync` + `svelte-check`    |

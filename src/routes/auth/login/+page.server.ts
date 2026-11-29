@@ -23,12 +23,12 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	default: async (event) => {
+		const form = await superValidate(event, zod4(loginFormSchema));
 		const limit = await consumeRateLimit(rateLimitKey(event, 'login'), 5, 60_000);
 		if (!limit.allowed) {
-			return fail(429, { message: `Too many attempts. Try again in ${limit.retryAfter}s.` });
+			form.message = `Too many attempts. Try again in ${limit.retryAfter}s.`;
+			return fail(429, { form });
 		}
-
-		const form = await superValidate(event, zod4(loginFormSchema));
 
 		if (!form.valid) {
 			return fail(400, {
@@ -47,7 +47,8 @@ export const actions: Actions = {
 			});
 		} catch (error) {
 			const failure = getAuthFailure(error, 'Signin failed');
-			return fail(failure.status, { form, message: failure.message });
+			form.message = failure.message;
+			return fail(failure.status, { form });
 		}
 
 		return redirect(302, redirectTarget(event));

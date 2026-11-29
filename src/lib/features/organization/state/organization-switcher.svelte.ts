@@ -1,10 +1,13 @@
 import { refreshAll } from '$app/navigation';
+import { notifyError } from '#lib/features/feedback/toast.js';
 
 export function createOrganizationSwitcher() {
 	let error = $state<string | null>(null);
 	let pending = $state(false);
 
-	async function select(organizationId: string) {
+	async function select(organizationId: string): Promise<boolean> {
+		if (pending) return false;
+
 		error = null;
 		pending = true;
 
@@ -14,10 +17,16 @@ export function createOrganizationSwitcher() {
 
 			if (result.error) {
 				error = result.error.message ?? 'Unable to switch organization.';
-				return;
+				notifyError(error);
+				return false;
 			}
 
 			await refreshAll();
+			return true;
+		} catch {
+			error = 'Unable to switch organization.';
+			notifyError(error);
+			return false;
 		} finally {
 			pending = false;
 		}

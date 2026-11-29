@@ -2,6 +2,8 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as Form from '#lib/components/ui/form/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import FormFeedback from '#lib/components/form-feedback.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { cn } from '#lib/utils.js';
 	import { untrack } from 'svelte';
@@ -24,37 +26,52 @@
 			<Form.Control>
 				{#snippet children({ props })}
 					<Form.Label>Email</Form.Label>
-					<Input {...props} bind:value={$formData.email} placeholder="teammate@example.com" />
+					<Input
+						{...props}
+						bind:value={$formData.email}
+						type="email"
+						inputmode="email"
+						autocomplete="email"
+						placeholder="teammate@example.com"
+					/>
 				{/snippet}
 			</Form.Control>
 			<Form.FieldErrors />
 		</Form.Field>
-		<Field.Field>
-			<Field.FieldLabel>Role</Field.FieldLabel>
-			<Select.Root
-				type="single"
-				value={$formData.role}
-				onValueChange={(value) => {
-					if (value) $formData.role = value as OrganizationRole;
-				}}
-			>
-				<Select.Trigger class="w-full" aria-label="Role">
-					<Select.Value placeholder="Select a role" />
-				</Select.Trigger>
-				<Select.Content>
-					{#each organizationRoles as role (role)}
-						<Select.Item value={role}>{role}</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-		</Field.Field>
-		{#if $message}
-			<Field.Field>
-				<Field.Description>{$message}</Field.Description>
-			</Field.Field>
-		{/if}
+		<Form.Field {form} name="role">
+			<Form.Control>
+				{#snippet children({ props })}
+					<Form.Label>Role</Form.Label>
+					<Select.Root
+						type="single"
+						value={$formData.role}
+						onValueChange={(value) => {
+							if (value) $formData.role = value as OrganizationRole;
+						}}
+					>
+						<Select.Trigger {...props} class="w-full">
+							<Select.Value placeholder="Select a role" />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each organizationRoles as role (role)}
+									<Select.Item value={role}>{role}</Select.Item>
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+				{/snippet}
+			</Form.Control>
+			<Form.FieldErrors />
+		</Form.Field>
+		<FormFeedback message={$message} />
 		<Form.Button type="submit" disabled={$submitting}>
-			{$submitting ? 'Sending...' : 'Send invitation'}
+			{#if $submitting}
+				<Spinner data-icon="inline-start" />
+				Sending...
+			{:else}
+				Send invitation
+			{/if}
 		</Form.Button>
 	</Field.Group>
 </form>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
-	import * as Alert from '#lib/components/ui/alert/index.js';
+	import PermissionDenied from '#lib/components/permission-denied.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { InvitationList, InviteMemberForm, MemberList } from '#lib/features/iam/index.js';
@@ -15,12 +15,10 @@
 </svelte:head>
 
 {#if !data.allowed}
-	<Alert.Root>
-		<Alert.Title>Access denied</Alert.Title>
-		<Alert.Description>
-			Your role does not include permission to manage organization members.
-		</Alert.Description>
-	</Alert.Root>
+	<PermissionDenied
+		title="Members unavailable"
+		description="Your role does not include permission to manage organization members."
+	/>
 {:else}
 	<div class="flex flex-col gap-6">
 		<div class="flex flex-col gap-1">
@@ -44,12 +42,13 @@
 		{/if}
 
 		{#if loading}
-			<div class="flex flex-col gap-3">
+			<div class="flex flex-col gap-3" role="status" aria-live="polite" aria-busy="true">
+				<span class="sr-only">Loading members</span>
 				<Skeleton class="h-24 w-full" />
 				<Skeleton class="h-24 w-full" />
 			</div>
 		{:else}
-			<MemberList members={data.members} canManage={data.canManage} />
+			<MemberList members={data.members} canInvite={data.canInvite} canManage={data.canManage} />
 			<InvitationList
 				invitations={data.invitations}
 				canResend={data.canResendInvitations}

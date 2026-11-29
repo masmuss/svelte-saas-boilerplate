@@ -16,12 +16,12 @@
 
 <Card.Root>
 	<Card.Header>
-		<div class="flex items-start justify-between gap-2">
-			<div class="flex flex-col gap-1">
+		<div class="flex min-w-0 items-start justify-between gap-2">
+			<div class="flex min-w-0 flex-1 flex-col gap-1">
 				<Card.Title class="truncate">{member.name}</Card.Title>
 				<Card.Description class="truncate">{member.email}</Card.Description>
 			</div>
-			<Badge variant="secondary">{member.role}</Badge>
+			<Badge variant="secondary" class="shrink-0">{member.role}</Badge>
 		</div>
 	</Card.Header>
 	<Card.Footer class="flex flex-wrap items-center justify-between gap-2">
@@ -54,13 +54,22 @@
 							{/each}
 						</Select.Content>
 					</Select.Root>
-					<Button type="submit" size="sm" variant="outline">Update</Button>
+					<Button
+						type="submit"
+						size="sm"
+						variant="outline"
+						aria-label={`Update role for ${member.name}`}
+					>
+						Update
+					</Button>
 				</form>
 				<ConfirmAction
 					title="Remove member?"
 					description={`${member.name} will lose access to this organization.`}
 					confirmLabel="Remove"
+					triggerLabel={`Remove ${member.name}`}
 					action="?/remove"
+					toastMessage="Member removed"
 				>
 					{#snippet fields()}
 						<input type="hidden" name="memberId" value={member.id} />

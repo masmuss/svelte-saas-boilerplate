@@ -51,10 +51,13 @@ export const actions: Actions = {
 	},
 
 	update: async (event) => {
-		const organizationId = event.locals.organizationId;
-		if (!organizationId) return fail(400, { message: 'No active organization.' });
-
 		const form = await superValidate(event, zod4(createOrganizationSchema));
+		const organizationId = event.locals.organizationId;
+		if (!organizationId) {
+			form.message = 'No active organization.';
+			return fail(400, { form });
+		}
+
 		if (!form.valid) return fail(400, { form });
 
 		try {

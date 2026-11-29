@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
-	import * as Alert from '#lib/components/ui/alert/index.js';
+	import PermissionDenied from '#lib/components/permission-denied.svelte';
 	import { enhanceWithToast } from '#lib/features/feedback/enhance-with-toast.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
@@ -16,10 +16,10 @@
 </svelte:head>
 
 {#if !data.allowed}
-	<Alert.Root>
-		<Alert.Title>Access denied</Alert.Title>
-		<Alert.Description>Your role cannot view notifications.</Alert.Description>
-	</Alert.Root>
+	<PermissionDenied
+		title="Notifications unavailable"
+		description="Your role cannot view notifications."
+	/>
 {:else}
 	<div class="flex flex-col gap-6">
 		<div class="flex flex-wrap items-center justify-between gap-3">
@@ -36,7 +36,8 @@
 			{/if}
 		</div>
 		{#if loading}
-			<div class="flex flex-col gap-3">
+			<div class="flex flex-col gap-3" role="status" aria-live="polite" aria-busy="true">
+				<span class="sr-only">Loading notifications</span>
 				<Skeleton class="h-24 w-full" />
 				<Skeleton class="h-24 w-full" />
 			</div>

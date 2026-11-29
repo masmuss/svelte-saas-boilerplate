@@ -21,12 +21,13 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	create: async (event) => {
+		const form = await superValidate(event, zod4(createProjectSchema));
 		const organizationId = event.locals.organizationId;
 		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'project:create')) {
-			return fail(403, { message: 'You cannot create projects in this organization.' });
+			form.message = 'You cannot create projects in this organization.';
+			return fail(403, { form });
 		}
 
-		const form = await superValidate(event, zod4(createProjectSchema));
 		if (!form.valid) return fail(400, { form });
 
 		try {
