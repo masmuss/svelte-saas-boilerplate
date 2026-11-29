@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { RedisClient } from 'bun';
 import { createRedisRateLimitStore } from '#lib/server/security/rate-limit-redis.ts';
 
 describe('Bun Redis rate limiter', () => {
-	test('enforces one atomic limit across separate clients', async () => {
+	it('enforces one atomic limit across separate clients', async () => {
 		const url = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 		const firstClient = new RedisClient(url);
 		const secondClient = new RedisClient(url);
