@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, jsonb, pgEnum, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { organization, user } from './auth.schema';
 
@@ -37,7 +38,13 @@ export const notification = pgTable(
 	},
 	(table) => [
 		index('notification_organization_id_created_at_idx').on(table.organizationId, table.createdAt),
-		index('notification_audience_idx').on(table.audience)
+		index('notification_audience_idx').on(table.audience),
+		index('notification_user_created_idx')
+			.on(table.userId, table.createdAt.desc())
+			.where(sql`${table.audience} = 'user'`),
+		index('notification_platform_created_idx')
+			.on(table.createdAt.desc())
+			.where(sql`${table.audience} = 'platform'`)
 	]
 );
 
