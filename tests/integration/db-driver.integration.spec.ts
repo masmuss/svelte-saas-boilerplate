@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { createBunDatabase } from '#lib/server/db/client.ts';
 
 describe('Drizzle Bun SQL driver', () => {
-	test('executes a query through the Bun SQL client', async () => {
+	it('executes a query through the Bun SQL client', async () => {
 		const url = process.env.DATABASE_URL;
 		if (!url) throw new Error('DATABASE_URL is not set');
 

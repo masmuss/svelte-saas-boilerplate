@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import z from 'zod';
 
 const emailSchema = z.email('Invalid email address').lowercase().trim();
 

@@ -25,7 +25,6 @@ Seed login: `seed@example.com` / `Seed.Pass.123!`.
 bun run check
 bun run lint
 bun run test
-bun run test:bun
 bun run test:e2e
 bun run --bun build
 ```
@@ -38,7 +37,7 @@ Integration tests expect the Postgres container from `compose.yaml` on port `543
 - Generate a migration with `bun run db:generate`.
 - Apply with `bun run db:migrate`.
 - Commit both SQL and Drizzle metadata.
-- Runtime database access uses Drizzle with Bun SQL. The `postgres` package remains a dev-only fallback for Node-based Vitest integration tests; production, seed, and worker scripts use Bun SQL.
+- Runtime and test database access uses Drizzle with Bun SQL. The `postgres` package remains a dev-only dependency for Drizzle Kit migrations; production, seed, worker, and tests use Bun SQL.
 - The active-subscription unique index intentionally fails when duplicate `active` or `trialing` rows exist. Resolve those duplicates explicitly before applying the migration.
 
 ## Deployment

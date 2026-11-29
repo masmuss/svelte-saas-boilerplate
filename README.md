@@ -33,8 +33,7 @@ Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults 
 | `bun run check`              | `svelte-kit sync` + `svelte-check`    |
 | `bun run lint`               | Prettier check + ESLint               |
 | `bun run format`             | Prettier write                        |
-| `bun run test`               | Run all Vitest projects               |
-| `bun run test:bun`           | Run Bun-native integration tests      |
+| `bun run test`               | Run all tests under Bun               |
 | `bun run test:e2e`           | Run Playwright smoke tests            |
 | `bun run playwright:install` | Install the locked Playwright browser |
 | `bun run email:worker`       | Process the email outbox              |

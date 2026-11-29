@@ -55,7 +55,7 @@ Permission checks use the pure `hasPermission` helper in `src/lib/permissions.ts
 - `billing` — provider-agnostic entitlements, transactional snapshot sync, event idempotency, and atomic quotas
 - `email` — provider port with console and Resend adapters, transactional outbox, retry/backoff, dead-letter, and worker
 - `notifications` — audience-targeted notices with per-user read state
-- `db` — Drizzle ORM over Bun SQL, segmented schemas, and a Node-only test fallback
+- `db`: Drizzle ORM over Bun SQL with segmented schemas
 
 The billing module does not integrate with a payment provider yet. Provider adapters, signature verification, checkout, customer portal, subscription-change UI, and provider-specific synchronization jobs remain implementation work. Adapters must verify signatures and discard stale or out-of-order snapshots before calling `syncSubscriptionFromEvent()`.
 
