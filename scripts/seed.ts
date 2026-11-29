@@ -1,11 +1,8 @@
 import { hashPassword } from 'better-auth/crypto';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from '../src/lib/server/db/schema.ts';
+import { createBunDatabase } from '../src/lib/server/db/client.ts';
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
-const client = postgres(process.env.DATABASE_URL);
-const db = drizzle(client, { schema });
+const { db, close } = await createBunDatabase(process.env.DATABASE_URL);
 import { account, member, organization, user } from '../src/lib/server/db/auth.schema.ts';
 import { plan, subscription, usageRecord } from '../src/lib/server/db/billing.schema.ts';
 import { project } from '../src/lib/server/db/app.schema.ts';
@@ -35,14 +32,17 @@ async function seed() {
 		.insert(account)
 		.values({
 			id: 'seed_account',
-			accountId: email,
+			accountId: userId,
 			providerId: 'credential',
 			userId,
 			password,
 			createdAt: now,
 			updatedAt: now
 		})
-		.onConflictDoNothing();
+		.onConflictDoUpdate({
+			target: account.id,
+			set: { accountId: userId, userId, password, updatedAt: now }
+		});
 
 	await db
 		.insert(organization)
@@ -137,11 +137,11 @@ async function seed() {
 		.onConflictDoNothing();
 
 	console.log(`Seeded ${email} / Seed.Pass.123! into ${organizationId}`);
-	await client.end();
+	await close();
 }
 
 seed().catch(async (error) => {
 	console.error(error);
-	await client.end();
+	await close();
 	process.exit(1);
 });

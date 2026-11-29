@@ -1,33 +1,50 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { REDIS_URL } from '$app/env/private';
+import { createRedisRateLimitStore } from './rate-limit-redis.ts';
+import {
+	MemoryRateLimitStore,
+	type RateLimitResult,
+	type RateLimitStore
+} from './rate-limit-store.ts';
 
-interface Bucket {
-	count: number;
-	resetAt: number;
-}
-
-const buckets = new Map<string, Bucket>();
+const memoryStore = new MemoryRateLimitStore();
+let redisStore: Promise<RateLimitStore> | undefined;
 
 export function rateLimitKey(event: RequestEvent, action: string): string {
 	return `${action}:${event.getClientAddress()}`;
 }
 
-export function consumeRateLimit(key: string, max: number, windowMs: number) {
-	const now = Date.now();
+export async function consumeRateLimit(
+	key: string,
+	max: number,
+	windowMs: number
+): Promise<RateLimitResult> {
+	if (!Number.isInteger(max) || max <= 0) {
+		throw new RangeError('Rate limit max must be a positive integer');
+	}
+	if (!Number.isInteger(windowMs) || windowMs < 0) {
+		throw new RangeError('Rate limit window must be a non-negative integer');
+	}
+	const store = await getRateLimitStore();
+	return store.consume(key, max, windowMs);
+}
 
-	for (const [bucketKey, bucket] of buckets) {
-		if (now >= bucket.resetAt) buckets.delete(bucketKey);
+async function getRateLimitStore(): Promise<RateLimitStore> {
+	if (!REDIS_URL) return memoryStore;
+	if (!redisStore) {
+		redisStore = import('bun').then(({ RedisClient }) => {
+			const client = new RedisClient(REDIS_URL);
+			client.onclose = (error) => {
+				if (error) console.error('[rate-limit]', error.message);
+			};
+			return createRedisRateLimitStore(client);
+		});
 	}
 
-	const bucket = buckets.get(key);
-	if (!bucket || now >= bucket.resetAt) {
-		buckets.set(key, { count: 1, resetAt: now + windowMs });
-		return { allowed: true, retryAfter: 0 };
+	try {
+		return await redisStore;
+	} catch (error) {
+		redisStore = undefined;
+		throw error;
 	}
-
-	if (bucket.count >= max) {
-		return { allowed: false, retryAfter: Math.ceil((bucket.resetAt - now) / 1000) };
-	}
-
-	bucket.count += 1;
-	return { allowed: true, retryAfter: 0 };
 }

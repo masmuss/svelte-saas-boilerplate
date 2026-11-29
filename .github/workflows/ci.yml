@@ -24,8 +24,19 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       DATABASE_URL: postgres://root:mysecretpassword@localhost:5433/local
+      REDIS_URL: redis://localhost:6380
       ORIGIN: http://localhost:5173
       BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
       EMAIL_PROVIDER: console
@@ -48,5 +59,13 @@ jobs:
       - run: bun run check
       - run: bun run lint
       - run: bun run test
+        env:
+          REDIS_URL: ''
+
+      - name: Run Bun integration tests
+        run: bun run test:bun
       - run: bun run test:e2e
-      - run: bun run build
+      - run: bun run --bun build
+
+      - name: Build Docker image
+        run: docker build -t svelte-saas-boilerplate:ci .

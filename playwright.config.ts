@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
-		command: 'bun run dev -- --host 127.0.0.1 --port 5173',
+		command: 'bun run --bun dev -- --host 127.0.0.1 --port 5173',
 		url: 'http://127.0.0.1:5173',
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000

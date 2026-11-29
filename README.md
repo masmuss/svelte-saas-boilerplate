@@ -7,7 +7,7 @@ SvelteKit 2 / Svelte 5 starter with authentication, organizations, RBAC, billing
 - bun as the package manager (`bun.lock` is the only lockfile)
 - SvelteKit 2, Svelte 5 runes
 - shadcn-svelte (vega style, phosphor icons) + Tailwind CSS 4
-- Better Auth with Drizzle ORM and PostgreSQL
+- Better Auth with Drizzle ORM, Bun SQL, and PostgreSQL
 - Vitest (unit, component and integration projects)
 
 ## Setup
@@ -18,25 +18,28 @@ cp .env.example .env
 bun run db:start
 bun run db:migrate
 bun run db:seed
-bun run dev
+bun run --bun dev
 ```
 
 Set `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` in `.env`. Email defaults to the `console` provider; set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` to send real mail.
 
 ## Scripts
 
-| Command              | Purpose                            |
-| -------------------- | ---------------------------------- |
-| `bun run dev`        | Start the dev server               |
-| `bun run build`      | Production build                   |
-| `bun run preview`    | Preview the production build       |
-| `bun run check`      | `svelte-kit sync` + `svelte-check` |
-| `bun run lint`       | Prettier check + ESLint            |
-| `bun run format`     | Prettier write                     |
-| `bun run test`       | Run all Vitest projects            |
-| `bun run test:e2e`   | Run Playwright smoke tests         |
-| `bun run db:migrate` | Apply generated Drizzle migrations |
-| `bun run db:seed`    | Seed a local demo workspace        |
+| Command                      | Purpose                               |
+| ---------------------------- | ------------------------------------- |
+| `bun run --bun dev`          | Start the Bun dev server              |
+| `bun run --bun build`        | Production build                      |
+| `bun run --bun preview`      | Preview the production build          |
+| `bun run check`              | `svelte-kit sync` + `svelte-check`    |
+| `bun run lint`               | Prettier check + ESLint               |
+| `bun run format`             | Prettier write                        |
+| `bun run test`               | Run all Vitest projects               |
+| `bun run test:bun`           | Run Bun-native integration tests      |
+| `bun run test:e2e`           | Run Playwright smoke tests            |
+| `bun run playwright:install` | Install the locked Playwright browser |
+| `bun run email:worker`       | Process the email outbox              |
+| `bun run db:migrate`         | Apply generated Drizzle migrations    |
+| `bun run db:seed`            | Seed a local demo workspace           |
 
 ## Architecture
 
@@ -45,9 +48,9 @@ Thin SvelteKit controllers in `src/routes`, feature views in `src/lib/features`,
 - `src/lib/server/auth` — session helpers and auth error mapping
 - `src/lib/server/authz` — roles, permission vocabulary and resolution
 - `src/lib/server/billing`: provider-agnostic entitlements, transactional sync, event idempotency, and atomic quotas
-- `src/lib/server/email` — provider port with console and Resend adapters
+- `src/lib/server/email`: provider port, transactional outbox, retry/backoff, dead-letter, and worker
 - `src/lib/server/notifications` — audience-targeted notifications
-- `src/lib/server/db` — Drizzle schemas and client
+- `src/lib/server/db` — Drizzle schemas and Bun SQL client
 
 Request-scoped `locals` are populated once in `src/hooks.server.ts`. See `docs/architecture.md` for the full layer map and dependency rules.
 
@@ -70,13 +73,27 @@ Database-backed integration tests live in `tests/integration` and expect the Pos
 
 ## Deployment
 
-The build uses `@sveltejs/adapter-node` and produces a self-hosted server in `build/`.
+The build uses `@sveltejs/adapter-bun` and produces a standalone Bun server in `build/`. The Dockerfile runs Bun as a non-root user, includes a `/health` healthcheck, and bundles the email worker as `build/email-worker.js`.
 
-Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`.
+Required environment variables: `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET`. For real email delivery, also set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. Set `REDIS_URL` to share auth rate limits across instances; without it, the limiter uses process-local memory. `DATABASE_URL` must point to a database reachable from the container.
 
 ```bash
 bun run db:migrate
-HOST=0.0.0.0 PORT=3000 node build
+HOST=0.0.0.0 PORT=3000 bun ./build
+```
+
+Run the email worker as a separate process:
+
+```bash
+bun run email:worker
+```
+
+For Docker, build the image and run the web and worker processes separately. The web container includes a `/health` healthcheck.
+
+```bash
+docker build -t svelte-saas-boilerplate .
+docker run --env-file .env -p 3000:3000 svelte-saas-boilerplate
+docker run --env-file .env svelte-saas-boilerplate bun build/email-worker.js
 ```
 
 CI runs migrations, `check`, `lint`, tests and the production build on pushes to `dev`/`main` and on pull requests.
@@ -87,3 +104,7 @@ CI runs migrations, `check`, `lint`, tests and the production build on pushes to
 - `docs/adr/0001-feature-based-mvvm.md` — architecture decision
 - `docs/ui-ux-audit.md` — accessibility audit, benchmarks and backlog
 - `docs/runbook.md` — setup, deployment, security and operations notes
+
+## License
+
+MIT. See [LICENSE](LICENSE).

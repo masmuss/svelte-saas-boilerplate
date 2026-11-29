@@ -22,6 +22,10 @@ export const variables = defineEnvVars({
 		schema: fallback('Svelte Boilerplate')
 	},
 	DATABASE_URL: { description: 'The database connection string.' },
+	REDIS_URL: {
+		description: 'Redis connection string for shared rate limiting. Leave unset to use memory.',
+		schema: optional
+	},
 	ORIGIN: {
 		description: 'The app origin (base URL), e.g. `http://localhost:5173`.'
 	},

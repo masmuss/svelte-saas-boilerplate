@@ -1,10 +1,11 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema';
 import { DATABASE_URL } from '$app/env/private';
+import { createBunDatabase, createNodeDatabase } from './client.ts';
 
 if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
 
-const client = postgres(DATABASE_URL);
+const connection =
+	'Bun' in globalThis
+		? await createBunDatabase(DATABASE_URL)
+		: await createNodeDatabase(DATABASE_URL);
 
-export const db = drizzle(client, { schema });
+export const db = connection.db;

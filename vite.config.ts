@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-bun';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
@@ -15,7 +15,22 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 
-			// adapter-node produces a self-hosted Node server in build/.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:', 'https:'],
+					'font-src': ['self', 'data:'],
+					'connect-src': ['self'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			},
+
+			// adapter-bun produces a standalone Bun server in build/.
 			adapter: adapter(),
 			experimental: { remoteFunctions: true }
 		})
@@ -45,7 +60,7 @@ export default defineConfig({
 					// Integration tests share one database and truncate tables.
 					fileParallelism: false,
 					include: ['src/**/*.{test,spec}.{js,ts}', 'tests/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'tests/**/*.bun.spec.ts']
 				}
 			}
 		]

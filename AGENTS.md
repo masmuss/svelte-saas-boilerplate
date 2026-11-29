@@ -36,7 +36,7 @@ Use bun. `bun.lock` is the single lockfile and the source of truth for installs.
 | sveltekit-superforms + formsnap + zod4 | Forms. Schemas in feature `schema.ts`, client setup in `state/*.svelte.ts` factories, server validation in actions. |
 | Zod                                    | Single validation source for form schemas and action input.                                                         |
 | Better Auth                            | Auth server in `$lib/server/auth.ts`, client in `$lib/auth-client.ts`, request bridge in `hooks.server.ts`.         |
-| Drizzle ORM + postgres                 | Database access. Server-only, under `src/lib/server/db/`.                                                           |
+| Drizzle ORM + Bun SQL                  | Database access. Server-only, under `src/lib/server/db/`.                                                           |
 | Vitest                                 | Unit, component and DB integration tests.                                                                           |
 | mode-watcher                           | Theme mode in `src/lib/components/theme-menu.svelte`.                                                               |
 
@@ -128,7 +128,7 @@ Hot shared components may import a sibling feature file directly instead of its 
 
 Before calling work done:
 
-1. Run `bun run check`, `bun run lint`, and `bun run build`.
+1. Run `bun run check`, `bun run lint`, and `bun run --bun build`.
 2. Run `bun run test` or the relevant Vitest project or test file. Start the DB first for integration tests.
 3. Confirm no layer rule above was broken: no feature importing `$lib/server`, no `$lib/server` import in a component, no lucide import, no `space-y-*`.
 4. Review `git diff` for accidental changes to generated UI or unrelated files.

@@ -1,34 +1,13 @@
-import { and, eq } from 'drizzle-orm';
-import { EMAIL_FROM, EMAIL_PROVIDER, RESEND_API_KEY } from '$app/env/private';
-import { dev } from '$app/env';
 import { db } from '#lib/server/db/index.ts';
 import { emailMessage } from '#lib/server/db/email.schema.ts';
-import { consoleProvider } from './console.ts';
-import { createResendProvider } from './resend.ts';
-import type { EmailProvider, EmailTemplate } from './provider.ts';
+import type { EmailTemplate } from './provider.ts';
+import { getEmailProvider } from './provider-factory.ts';
+import { processEmailOutbox as processOutbox } from './outbox.ts';
 import { renderTemplate } from './templates/index.ts';
 
-function getProvider(): EmailProvider {
-	if (EMAIL_PROVIDER === 'console') {
-		return consoleProvider;
-	}
-
-	if (EMAIL_PROVIDER === 'resend' && RESEND_API_KEY) {
-		return createResendProvider(RESEND_API_KEY, EMAIL_FROM);
-	}
-
-	if (dev) {
-		return consoleProvider;
-	}
-
-	throw new Error('Email provider configuration is invalid');
-}
-
 /**
- * Queues an email and attempts immediate delivery.
- *
- * The row is written first so a transport failure is recorded and retryable.
- * Returns the outbox row id either way; check `status` to know the outcome.
+ * Queues an email for asynchronous delivery by the outbox worker.
+ * Returns the outbox row id; delivery status is tracked on that row.
  */
 export async function sendEmail(input: {
 	to: string;
@@ -36,7 +15,6 @@ export async function sendEmail(input: {
 	payload: Record<string, unknown>;
 }): Promise<string> {
 	const rendered = renderTemplate(input.template, input.payload);
-	const transport = getProvider();
 
 	const [row] = await db
 		.insert(emailMessage)
@@ -51,85 +29,9 @@ export async function sendEmail(input: {
 		})
 		.returning();
 
-	try {
-		const result = await transport.send({
-			to: input.to,
-			subject: rendered.subject,
-			html: rendered.html,
-			text: rendered.text
-		});
-
-		await db
-			.update(emailMessage)
-			.set({
-				status: 'sent',
-				provider: transport.name,
-				providerId: result.id,
-				attempts: 1,
-				sentAt: new Date(),
-				error: null
-			})
-			.where(eq(emailMessage.id, row.id));
-	} catch (error) {
-		await db
-			.update(emailMessage)
-			.set({
-				status: 'failed',
-				provider: transport.name,
-				attempts: 1,
-				error: error instanceof Error ? error.message : String(error)
-			})
-			.where(eq(emailMessage.id, row.id));
-	}
-
 	return row.id;
 }
 
-/**
- * Retries queued and failed messages. Intended for a cron endpoint or a worker,
- * not per-request.
- */
-export async function retryFailedEmails(limit = 50): Promise<number> {
-	const pending = await db
-		.select()
-		.from(emailMessage)
-		.where(and(eq(emailMessage.status, 'failed')))
-		.limit(limit);
-
-	const transport = getProvider();
-	let sent = 0;
-
-	for (const message of pending) {
-		try {
-			const result = await transport.send({
-				to: message.to,
-				subject: message.subject,
-				html: message.html,
-				text: message.text
-			});
-
-			await db
-				.update(emailMessage)
-				.set({
-					status: 'sent',
-					provider: transport.name,
-					providerId: result.id,
-					attempts: message.attempts + 1,
-					sentAt: new Date(),
-					error: null
-				})
-				.where(eq(emailMessage.id, message.id));
-			sent += 1;
-		} catch (error) {
-			await db
-				.update(emailMessage)
-				.set({
-					attempts: message.attempts + 1,
-					error: error instanceof Error ? error.message : String(error)
-				})
-				.where(eq(emailMessage.id, message.id));
-		}
-	}
-
-	return sent;
+export function processEmailOutbox(workerId: string, limit = 25) {
+	return processOutbox({ database: db, provider: getEmailProvider(), workerId, limit });
 }

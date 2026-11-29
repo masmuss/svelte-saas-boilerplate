@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => ({
 
 export const actions: Actions = {
 	default: async (event) => {
-		const limit = consumeRateLimit(rateLimitKey(event, 'reset-password'), 5, 300_000);
+		const limit = await consumeRateLimit(rateLimitKey(event, 'reset-password'), 5, 300_000);
 		if (!limit.allowed) {
 			return fail(429, { message: `Too many attempts. Try again in ${limit.retryAfter}s.` });
 		}
