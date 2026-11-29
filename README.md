@@ -103,6 +103,7 @@ CI runs migrations, `check`, `lint`, tests and the production build on pushes to
 - `docs/adr/0001-feature-based-mvvm.md` — architecture decision
 - `docs/ui-ux-audit.md` — accessibility audit, benchmarks and backlog
 - `docs/runbook.md` — setup, deployment, security and operations notes
+- `docs/query-profiling.md` — query plans and index decisions
 
 ## License
 

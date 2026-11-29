@@ -56,7 +56,10 @@ export const account = pgTable(
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull()
 	},
-	(table) => [index('account_userId_idx').on(table.userId)]
+	(table) => [
+		index('account_userId_idx').on(table.userId),
+		index('account_provider_account_idx').on(table.providerId, table.accountId)
+	]
 );
 
 export const verification = pgTable(
@@ -98,7 +101,8 @@ export const organizationRole = pgTable(
 	},
 	(table) => [
 		index('organizationRole_organizationId_idx').on(table.organizationId),
-		index('organizationRole_role_idx').on(table.role)
+		index('organizationRole_role_idx').on(table.role),
+		index('organizationRole_org_role_idx').on(table.organizationId, table.role)
 	]
 );
 
@@ -117,7 +121,8 @@ export const member = pgTable(
 	},
 	(table) => [
 		index('member_organizationId_idx').on(table.organizationId),
-		index('member_userId_idx').on(table.userId)
+		index('member_userId_idx').on(table.userId),
+		index('member_user_org_idx').on(table.userId, table.organizationId)
 	]
 );
 
