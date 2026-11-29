@@ -139,6 +139,7 @@ export const usageRecord = pgTable(
 			table.metric,
 			table.periodStart
 		),
+		index('usage_record_org_period_idx').on(table.organizationId, table.periodStart.desc()),
 		index('usage_record_subscription_id_idx').on(table.subscriptionId)
 	]
 );
