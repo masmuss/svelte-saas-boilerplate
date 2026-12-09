@@ -4,24 +4,12 @@ jobs:
   probe:
     runs-on: ubuntu-26.04
     steps:
-      - name: postgres start cost
+      - name: preinstalled tooling
         run: |
-          start=$(date +%s%N)
-          sudo pg_ctlcluster 18 main start
-          end=$(date +%s%N)
-          echo "pg_start_ms=$(( (end-start)/1000000 ))"
-      - name: redis install without apt update
+          which bun && bun --version || echo no-bun
+          which node && node --version || echo no-node
+          which docker && docker --version || echo no-docker
+      - name: apt lists present
         run: |
-          start=$(date +%s%N)
-          sudo apt-get install -y -qq redis-server; rc=$?
-          end=$(date +%s%N)
-          echo "install_rc=$rc install_ms=$(( (end-start)/1000000 ))"
-          which redis-server || true
-      - name: redis start cost
-        run: |
-          start=$(date +%s%N)
-          redis-server --daemonize yes --port 6379
-          for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
-          end=$(date +%s%N)
-          echo "redis_start_ms=$(( (end-start)/1000000 ))"
-          redis-cli ping
+          ls /var/lib/apt/lists | head -3
+          apt-cache policy redis-server | head -5
