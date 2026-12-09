@@ -87,7 +87,16 @@ jobs:
           sudo pg_ctlcluster 18 main start
           sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
           sudo -u postgres createdb local || true
-          sudo apt-get install -y -qq redis-server || (sudo apt-get update -qq && sudo apt-get install -y -qq redis-server)
+          # Fetching the three debs and installing them takes ~4s and does not
+          # depend on apt index freshness. `apt-get install` was measured
+          # between 7s and 32s. liblzf1 is redis-tools' only missing dependency.
+          deb_dir="$RUNNER_TEMP/redis-debs"
+          mkdir -p "$deb_dir"
+          (cd "$deb_dir" && apt-get download redis-server redis-tools liblzf1) >/dev/null 2>&1
+          if ! sudo dpkg -i "$deb_dir"/*.deb >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq redis-server
+          fi
           redis-server --daemonize yes --port 6379
           for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
       - name: Apply database migrations
