@@ -18,10 +18,10 @@ jobs:
           end=$(date +%s%N)
           echo "download_rc=$rc download_ms=$(( (end-start)/1000000 ))"
           start=$(date +%s%N)
-          sudo dpkg -i /tmp/redis-deb/*.deb >/tmp/dpkg.log 2>&1; rc=$?
+          sudo dpkg -i /tmp/redis-deb/*.deb >/tmp/dpkg.log 2>&1 || true; rc=$?
           end=$(date +%s%N)
           echo "dpkg_rc=$rc dpkg_ms=$(( (end-start)/1000000 ))"
-          tail -3 /tmp/dl.log /tmp/dpkg.log
+          cat /tmp/dpkg.log; ls -l /tmp/redis-deb
           redis-server --daemonize yes --port 6379
           sleep 0.3
           redis-cli ping
