@@ -34,8 +34,8 @@ export const load: PageServerLoad = async (event) => {
 		canInvite: hasPermission(permissions, 'invitation:create'),
 		canManage:
 			hasPermission(permissions, 'member:update') && hasPermission(permissions, 'member:delete'),
-		members: members.members.map(toMemberItem),
-		invitations: invitations.map(toInvitationItem),
+		members: members.members.map((member) => toMemberItem(member)),
+		invitations: invitations.map((invitation) => toInvitationItem(invitation)),
 		canResendInvitations: hasPermission(permissions, 'invitation:create'),
 		canCancelInvitations: hasPermission(permissions, 'invitation:cancel'),
 		form: await superValidate(zod4(inviteMemberSchema))

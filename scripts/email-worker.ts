@@ -14,13 +14,17 @@ function stop() {
 }
 
 function delay(milliseconds: number) {
-	return new Promise((resolve) => setTimeout(resolve, milliseconds));
+	return new Promise((resolve) => {
+		setTimeout(resolve, milliseconds);
+	});
 }
 
 process.once('SIGINT', stop);
 process.once('SIGTERM', stop);
 
 async function run() {
+	// `stopping` is flipped by the signal handlers above, which the linter cannot see.
+	// oxlint-disable-next-line no-unmodified-loop-condition
 	while (!stopping) {
 		try {
 			const result = await processEmailOutbox({

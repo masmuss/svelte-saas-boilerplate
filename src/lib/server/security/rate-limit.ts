@@ -34,6 +34,8 @@ async function getRateLimitStore(): Promise<RateLimitStore> {
 	if (!redisStore) {
 		redisStore = import('bun').then(({ RedisClient }) => {
 			const client = new RedisClient(REDIS_URL);
+			// Bun's RedisClient exposes close as `onclose`; it is not an EventTarget.
+			// oxlint-disable-next-line unicorn/prefer-add-event-listener
 			client.onclose = (error) => {
 				if (error) console.error('[rate-limit]', error.message);
 			};

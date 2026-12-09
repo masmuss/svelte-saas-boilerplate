@@ -10,7 +10,7 @@
 	const limits = $derived(Object.entries(entitlements.limits));
 
 	function humanizeKey(value: string): string {
-		const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
+		const words = value.replaceAll(/([a-z])([A-Z])/g, '$1 $2').replaceAll(/[-_]/g, ' ');
 		return words.charAt(0).toUpperCase() + words.slice(1);
 	}
 </script>

@@ -663,8 +663,8 @@ describe('notifications: audience targeting', () => {
 		});
 		expect(before.filter((row) => row.id === id)).toHaveLength(1);
 
-		const { markRead } = await import('#lib/server/notifications/index.ts');
-		await markRead(id, {
+		const { markRead: markReadFromModule } = await import('#lib/server/notifications/index.ts');
+		await markReadFromModule(id, {
 			userId: first.id,
 			memberships: [{ organizationId: org.id, roles: ['admin'] }],
 			isPlatformAdmin: false
@@ -701,9 +701,9 @@ describe('projects: tenant scoping', () => {
 	it('cannot delete a project from another organization', async () => {
 		const org = await seedOrg();
 		const other = await seedOrg();
-		const project = await createProject(other.id, { name: 'Foreign' });
+		const createdProject = await createProject(other.id, { name: 'Foreign' });
 
-		expect(await deleteProject(org.id, project.id)).toBe(false);
-		expect((await listProjects(other.id)).map((item) => item.id)).toEqual([project.id]);
+		expect(await deleteProject(org.id, createdProject.id)).toBe(false);
+		expect((await listProjects(other.id)).map((item) => item.id)).toEqual([createdProject.id]);
 	});
 });

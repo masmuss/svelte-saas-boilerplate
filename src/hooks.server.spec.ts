@@ -141,7 +141,7 @@ describe('handleBetterAuth', () => {
 
 describe('handleError', () => {
 	it('logs a structured error without throwing', () => {
-		const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
 		expect(() =>
 			handleError({
