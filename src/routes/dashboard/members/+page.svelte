@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
 	import PermissionDenied from '#lib/components/permission-denied.svelte';
+	import TableLoadingCard from '#lib/components/table-loading-card.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
-	import { InvitationList, InviteMemberForm, MemberList } from '#lib/features/iam/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { InvitationList, InviteMemberSheet, MemberList } from '#lib/features/iam/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -21,39 +22,49 @@
 	/>
 {:else}
 	<div class="flex flex-col gap-6">
-		<div class="flex flex-col gap-1">
-			<h1 class="text-2xl font-bold">Members</h1>
-			<p class="text-sm text-muted-foreground">
-				Manage who belongs to the active organization and what they can do.
-			</p>
-		</div>
-
-		{#if data.canInvite}
-			<Card.Root class="max-w-xl">
-				<Card.Header>
-					<Card.Title>Invite a member</Card.Title>
-					<Card.Description>We will email an invitation to join this organization.</Card.Description
-					>
-				</Card.Header>
-				<Card.Content>
-					<InviteMemberForm form={data.form} />
-				</Card.Content>
-			</Card.Root>
-		{/if}
-
-		{#if loading}
-			<div class="flex flex-col gap-3" role="status" aria-live="polite" aria-busy="true">
-				<span class="sr-only">Loading members</span>
-				<Skeleton class="h-24 w-full" />
-				<Skeleton class="h-24 w-full" />
+		<header class="flex flex-wrap items-end justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h1 class="text-2xl font-bold">Members</h1>
+				<p class="text-sm text-muted-foreground">
+					Manage who belongs to the active organization and what they can do.
+				</p>
 			</div>
-		{:else}
-			<MemberList members={data.members} canInvite={data.canInvite} canManage={data.canManage} />
-			<InvitationList
-				invitations={data.invitations}
-				canResend={data.canResendInvitations}
-				canCancel={data.canCancelInvitations}
-			/>
-		{/if}
+			{#if data.canInvite}<InviteMemberSheet form={data.form} />{/if}
+		</header>
+
+		<Tabs.Root value="members" class="gap-4">
+			<Tabs.List variant="line" class="w-auto max-w-full justify-start overflow-x-auto">
+				<Tabs.Trigger value="members">Members ({data.members.length})</Tabs.Trigger>
+				<Tabs.Trigger value="invitations">Invitations ({data.invitations.length})</Tabs.Trigger>
+			</Tabs.List>
+
+			<Tabs.Content value="members">
+				{#if loading}
+					<TableLoadingCard label="members" />
+				{:else}
+					<Card.Root class="py-0">
+						<Card.Content class="p-4 md:p-6">
+							<MemberList members={data.members} canManage={data.canManage} />
+						</Card.Content>
+					</Card.Root>
+				{/if}
+			</Tabs.Content>
+
+			<Tabs.Content value="invitations">
+				{#if loading}
+					<TableLoadingCard label="invitations" />
+				{:else}
+					<Card.Root>
+						<Card.Content class="p-4 md:p-6">
+							<InvitationList
+								invitations={data.invitations}
+								canResend={data.canResendInvitations}
+								canCancel={data.canCancelInvitations}
+							/>
+						</Card.Content>
+					</Card.Root>
+				{/if}
+			</Tabs.Content>
+		</Tabs.Root>
 	</div>
 {/if}

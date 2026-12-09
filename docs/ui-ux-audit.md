@@ -99,6 +99,42 @@ Screenshots:
 - [Projects, mobile](ui-ux-audit-2026-11-29/projects-mobile-light.png)
 - [Login, mobile](ui-ux-audit-2026-11-29/login-mobile-light.png)
 
+## Studio Admin reference adaptation
+
+Reviewed `next-shadcn-admin-dashboard` and the live Studio Admin demo on 2026-11-29. The default neutral shadcn theme is close to this project, so the useful part is the information architecture rather than a full visual clone.
+
+Adopted patterns:
+
+- Members uses a searchable, filterable table with role/status badges, row actions, tabs and pagination.
+- Invitations use a dedicated table instead of nested cards.
+- Organization uses an entity header, compact tabs, a detail grid, workspace status and a roles/permissions table.
+- Notifications use a grouped inbox list with unread state, search, filters and a desktop detail pane. Mobile opens the same detail in a Sheet.
+- Added shadcn-svelte Table, Tabs, InputGroup, Pagination, Item and ScrollArea primitives.
+
+Deliberately not adopted:
+
+- React/Next.js code, TanStack Table, Lucide icons or the reference colocation architecture.
+- Fictional metrics, charts, customer records and invoice flows.
+- The reference's 28px mobile controls. This project keeps 44px touch targets.
+- Font changes. Geist and Space Grotesk remain unchanged.
+
+Screenshots:
+
+- [Members, desktop](ui-ux-audit-2026-11-29/studio-members-desktop.png)
+- [Organization, desktop](ui-ux-audit-2026-11-29/studio-organization-desktop.png)
+- [Notifications, desktop](ui-ux-audit-2026-11-29/studio-notifications-desktop.png)
+- [Notifications, mobile](ui-ux-audit-2026-11-29/studio-notifications-mobile.png)
+
+## Atomic component cleanup
+
+Follow-up refactor after implementation:
+
+- Notifications split into toolbar, group, item, detail, empty state, and inbox components. Date, audience, href, filter, and grouping logic moved to a pure `notification-format.ts` module.
+- Members split into toolbar, table, empty state, pagination, row actions, and invite sheet components. Search, role filtering, and initials moved to pure helpers.
+- Organization page split into header, overview, details, members, billing, roles table, and create card components. Initials, permission labels, and access level moved to a pure formatter.
+- Shared pure helpers for short dates and pagination live in `src/lib/format.ts` and `src/lib/pagination.ts`.
+- Added unit tests for the pure helpers. No page behavior or visual layout changed.
+
 ## Verification
 
 ```bash

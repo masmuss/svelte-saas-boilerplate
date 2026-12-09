@@ -13,10 +13,15 @@
 
 	let {
 		form: initialForm,
-		class: className
-	}: { form: SuperValidated<Infer<InviteMemberSchema>>; class?: string } = $props();
+		class: className,
+		onSuccess
+	}: {
+		form: SuperValidated<Infer<InviteMemberSchema>>;
+		class?: string;
+		onSuccess?: () => void;
+	} = $props();
 
-	const form = untrack(() => createInviteMemberForm(initialForm));
+	const form = untrack(() => createInviteMemberForm(initialForm, onSuccess));
 	const { form: formData, enhance, message, submitting } = form;
 </script>
 

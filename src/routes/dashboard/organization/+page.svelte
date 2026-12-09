@@ -1,8 +1,14 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { OrganizationForm } from '#lib/features/organization/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import {
+		CreateOrganizationCard,
+		OrganizationBillingPanel,
+		OrganizationDetailsPanel,
+		OrganizationHeader,
+		OrganizationMembersPanel,
+		OrganizationOverview,
+		OrganizationRolesTable
+	} from '#lib/features/organization/index.js';
 	import { hasPermission } from '#lib/permissions.ts';
 	import type { PageProps } from './$types';
 
@@ -10,6 +16,8 @@
 
 	const canUpdate = $derived(hasPermission(data.permissions, 'organization:update'));
 	const canViewMembers = $derived(hasPermission(data.permissions, 'ac:read'));
+	const canViewBilling = $derived(hasPermission(data.permissions, 'billing:read'));
+	let activeTab = $state('overview');
 </script>
 
 <svelte:head>
@@ -18,52 +26,63 @@
 
 <div class="flex flex-col gap-6">
 	{#if data.activeOrganization}
-		<div class="flex flex-col gap-1">
-			<h1 class="text-2xl font-bold">Organization</h1>
-			<p class="text-sm text-muted-foreground">
-				Settings for {data.activeOrganization.name}.
-			</p>
-		</div>
+		<OrganizationHeader
+			organization={data.activeOrganization}
+			planKey={data.entitlements.planKey}
+			status={data.entitlements.status}
+			{canUpdate}
+			{canViewMembers}
+			onEditDetails={() => (activeTab = 'details')}
+		/>
 
-		<Card.Root class="max-w-xl">
-			<Card.Header>
-				<Card.Title>Details</Card.Title>
-				<Card.Description>Slug: {data.activeOrganization.slug}</Card.Description>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-4">
-				{#if canUpdate}
-					<OrganizationForm
-						form={data.updateForm}
-						action="?/update"
-						submitLabel="Save organization"
-					/>
-				{:else}
-					<p class="text-sm text-muted-foreground">Your role cannot change organization details.</p>
-				{/if}
-				{#if canViewMembers}
-					<Button href={resolve('/dashboard/members')} variant="outline">Manage members</Button>
-				{/if}
-			</Card.Content>
-		</Card.Root>
+		<Tabs.Root bind:value={activeTab} class="gap-4">
+			<Tabs.List variant="line" class="w-auto max-w-full justify-start overflow-x-auto">
+				<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+				<Tabs.Trigger value="details">Details</Tabs.Trigger>
+				{#if canViewMembers}<Tabs.Trigger value="members">Members</Tabs.Trigger>{/if}
+				{#if canViewBilling}<Tabs.Trigger value="billing">Billing</Tabs.Trigger>{/if}
+				<Tabs.Trigger value="roles">Roles</Tabs.Trigger>
+			</Tabs.List>
+
+			<Tabs.Content value="overview">
+				<OrganizationOverview
+					organization={data.activeOrganization}
+					planKey={data.entitlements.planKey}
+					status={data.entitlements.status}
+					isActive={data.entitlements.isActive}
+					seats={data.entitlements.seats}
+					memberCount={data.memberCount}
+					{canViewBilling}
+				/>
+			</Tabs.Content>
+
+			<Tabs.Content value="details">
+				<OrganizationDetailsPanel form={data.updateForm} {canUpdate} />
+			</Tabs.Content>
+
+			{#if canViewMembers}
+				<Tabs.Content value="members">
+					<OrganizationMembersPanel memberCount={data.memberCount} />
+				</Tabs.Content>
+			{/if}
+
+			{#if canViewBilling}
+				<Tabs.Content value="billing">
+					<OrganizationBillingPanel features={data.entitlements.features} />
+				</Tabs.Content>
+			{/if}
+
+			<Tabs.Content value="roles">
+				<OrganizationRolesTable summaries={data.roleSummaries} />
+			</Tabs.Content>
+		</Tabs.Root>
 	{:else}
-		<div class="flex flex-col gap-1">
+		<header class="flex flex-col gap-1">
 			<h1 class="text-2xl font-bold">Create an organization</h1>
 			<p class="text-sm text-muted-foreground">
 				Organizations scope members, projects, billing and notifications.
 			</p>
-		</div>
-		<Card.Root class="max-w-xl">
-			<Card.Header>
-				<Card.Title>New organization</Card.Title>
-				<Card.Description>You will become the owner of the new organization.</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<OrganizationForm
-					form={data.createForm}
-					action="?/create"
-					submitLabel="Create organization"
-				/>
-			</Card.Content>
-		</Card.Root>
+		</header>
+		<CreateOrganizationCard form={data.createForm} />
 	{/if}
 </div>

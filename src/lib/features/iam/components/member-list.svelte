@@ -1,34 +1,39 @@
 <script lang="ts">
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import type { MemberItem } from '#lib/types.ts';
-	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThree';
-	import MemberCard from './member-card.svelte';
+	import { paginate } from '#lib/pagination.js';
+	import { ALL_ROLES_FILTER, MEMBERS_PAGE_SIZE, filterMembers } from '../member-utils.js';
+	import MemberEmptyState from './member-empty-state.svelte';
+	import MemberPagination from './member-pagination.svelte';
+	import MemberTable from './member-table.svelte';
+	import MemberToolbar from './member-toolbar.svelte';
 
-	let {
-		members,
-		canInvite = false,
-		canManage = false
-	}: { members: MemberItem[]; canInvite?: boolean; canManage?: boolean } = $props();
+	let { members, canManage = false }: { members: MemberItem[]; canManage?: boolean } = $props();
+
+	let search = $state('');
+	let role = $state(ALL_ROLES_FILTER);
+	let page = $state(1);
+
+	const filteredMembers = $derived(filterMembers(members, { query: search, role }));
+	const visibleMembers = $derived(paginate(filteredMembers, page, MEMBERS_PAGE_SIZE));
+
+	function updateSearch(value: string) {
+		search = value;
+		page = 1;
+	}
+
+	function updateRole(value: string) {
+		role = value;
+		page = 1;
+	}
 </script>
 
-{#if members.length === 0}
-	<Empty.Root class="rounded-xl border bg-card py-10">
-		<Empty.Header>
-			<Empty.Media variant="icon">
-				<UsersThreeIcon aria-hidden="true" />
-			</Empty.Media>
-			<Empty.Title>No members yet</Empty.Title>
-			<Empty.Description>
-				{canInvite
-					? 'Invite a teammate to start working in this organization.'
-					: 'Members of this organization will appear here.'}
-			</Empty.Description>
-		</Empty.Header>
-	</Empty.Root>
-{:else}
-	<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-		{#each members as member (member.id)}
-			<MemberCard {member} {canManage} />
-		{/each}
-	</div>
-{/if}
+<div class="flex flex-col gap-4">
+	<MemberToolbar {search} {role} onSearchChange={updateSearch} onRoleChange={updateRole} />
+
+	{#if filteredMembers.length === 0}
+		<MemberEmptyState hasMembers={members.length > 0} />
+	{:else}
+		<MemberTable members={visibleMembers} {canManage} />
+		<MemberPagination itemCount={filteredMembers.length} pageSize={MEMBERS_PAGE_SIZE} bind:page />
+	{/if}
+</div>
