@@ -123,6 +123,15 @@ Hot shared components may import a sibling feature file directly instead of its 
 - End-to-end smoke tests live in `e2e/` and run with `bun run test:e2e`.
 - Browser component tests require a local Playwright browser binary. If unavailable, place logic tests in node specs instead of skipping verification.
 - Test behavior at boundaries: viewmodel commands, route actions, authorization, and data scoping.
+- Never weaken a test to make CI green: no retries, no widened timeouts, no skips. Fix the cause.
+- For two weeks, log every test failure you fix as either a caught regression or a change detector. Delete tests that only detect change and add the pattern to the banned list. Never delete tests covering authorization, privacy, migrations, or concurrency.
+- Banned change-detector patterns: TODO until the two-week log produces evidence. Do not guess; add patterns only with logged failures.
+
+## CI budget
+
+`docs/ci-budget.md` records the measured budget and audit numbers. Selection on PRs is
+`scripts/ci/select-tests.ts`; it prints the inputs that force a full run. The merge queue
+always runs the full suite. Timings come from `ci/test-times.json`, regenerated on main.
 
 ## Completion criteria
 
