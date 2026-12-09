@@ -102,18 +102,10 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            bun scripts/ci/select-tests.ts | tee selection.log
-            FILES="$(cat /tmp/selected-tests.txt)"
+            bun scripts/ci/select-tests.ts
           else
-            bun scripts/ci/select-tests.ts --all | tee selection.log
-            FILES="$(cat /tmp/selected-tests.txt)"
+            bun scripts/ci/select-tests.ts --all
           fi
-          EOF_MARKER="EOF_$RANDOM"
-          {
-            echo "files<<$EOF_MARKER"
-            echo "$FILES"
-            echo "$EOF_MARKER"
-          } >> "$GITHUB_OUTPUT"
       - name: Tests
         if: steps.selection.outputs.files != ''
         env:

@@ -22,7 +22,7 @@ function discoverTests(): string[] {
 			files.push(`${dir}/${entry}`);
 		}
 	}
-	return files.sort();
+	return files.sort((a, b) => (a === b ? 0 : a < b ? -1 : 1));
 }
 
 function readTimes(): Record<string, number> {
@@ -64,13 +64,15 @@ if (args.includes('--shards')) {
 	const index = Number(flag('--index') ?? '0');
 	const bins = Array.from({ length: shards }, () => ({ total: 0, files: [] as string[] }));
 	for (const file of discovered.sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0))) {
-		const bin = bins.reduce((min, candidate) => (candidate.total < min.total ? candidate : min));
+		const bin = bins.reduce((min, candidate) => (candidate.total < min.total ? candidate : min), {
+			total: Number.POSITIVE_INFINITY,
+			files: [] as string[]
+		});
 		bin.files.push(file);
 		bin.total += times[file] ?? 0;
 	}
 	const chosen = bins[index];
 	if (!chosen) throw new Error(`shard ${index} does not exist`);
 	console.log(`shard ${index + 1}/${shards}: ${chosen.files.length} files, ~${chosen.total}ms`);
-	await Bun.write('/tmp/shard.txt', chosen.files.join('\n'));
 	console.log(chosen.files.join('\n'));
 }

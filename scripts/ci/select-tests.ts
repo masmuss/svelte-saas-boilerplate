@@ -2,7 +2,7 @@
 // everything (`--all`). Every heuristic that widens the run is listed in
 // FULL_RUN_PATTERNS and printed, so the reason for a full run is never hidden.
 import { $ } from 'bun';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -152,17 +152,25 @@ if (fullRun) {
 
 const runE2E =
 	fullRun || changed.some((file) => E2E_PATTERNS.some((pattern) => pattern.test(file)));
-const selection = [...selected].sort();
+const selection = [...selected].sort(compareCodeUnits);
+
+function compareCodeUnits(a: string, b: string): number {
+	if (a === b) return 0;
+	return a < b ? -1 : 1;
+}
+
+function appendTo(envFile: string, contents: string): void {
+	const target = process.env[envFile];
+	if (!target) return;
+	appendFileSync(target, contents);
+}
 
 console.log(
 	`suspect-selection: ${selection.length}/${tests.length} unit files, e2e=${runE2E}, full=${fullRun}`
 );
-if (process.env.GITHUB_STEP_SUMMARY) {
-	await Bun.write(
-		process.env.GITHUB_STEP_SUMMARY,
-		`\n### Test selection\n\n- unit files: ${selection.length}/${tests.length}\n- e2e: ${runE2E}\n- full suite: ${fullRun}\n\n`
-	);
-}
-await Bun.write('/tmp/selected-tests.txt', selection.join('\n'));
-console.log('GITHUB_OUTPUT_TEST_FILES=' + selection.join(' '));
-console.log('E2E=' + (runE2E ? '1' : '0'));
+appendTo(
+	'GITHUB_STEP_SUMMARY',
+	`\n### Test selection\n\n- unit files: ${selection.length}/${tests.length}\n- e2e: ${runE2E}\n- full suite: ${fullRun}\n\n`
+);
+const marker = `EOF_${crypto.randomUUID()}`;
+appendTo('GITHUB_OUTPUT', `files<<${marker}\n${selection.join('\n')}\n${marker}\ne2e=${runE2E}\n`);
