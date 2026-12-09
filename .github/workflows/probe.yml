@@ -4,25 +4,24 @@ jobs:
   probe:
     runs-on: ubuntu-26.04
     steps:
-      - run: |
-          echo "== postgres =="
-          which psql pg_ctlcluster pg_isready || true
-          ls /usr/lib/postgresql || true
-          echo "== redis =="
-          which redis-server redis-cli || true
-          echo "== chrome =="
-          which google-chrome google-chrome-stable || true
-          echo "== cpus =="
-          nproc
-          echo "== clusters =="
-          pg_lsclusters || true
-          sudo pg_ctlcluster 18 main start || true
-          pg_isready || true
-          sudo -u postgres psql -tc "select 1" || true
-          echo "== apt redis =="
-          time sudo apt-get update -qq || true
-          time sudo apt-get install -y -qq redis-server || true
+      - name: postgres start cost
+        run: |
+          start=$(date +%s%N)
+          sudo pg_ctlcluster 18 main start
+          end=$(date +%s%N)
+          echo "pg_start_ms=$(( (end-start)/1000000 ))"
+      - name: redis install without apt update
+        run: |
+          start=$(date +%s%N)
+          sudo apt-get install -y -qq redis-server; rc=$?
+          end=$(date +%s%N)
+          echo "install_rc=$rc install_ms=$(( (end-start)/1000000 ))"
           which redis-server || true
-          redis-server --daemonize yes || true
-          sleep 1
-          redis-cli ping || true
+      - name: redis start cost
+        run: |
+          start=$(date +%s%N)
+          redis-server --daemonize yes --port 6379
+          for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
+          end=$(date +%s%N)
+          echo "redis_start_ms=$(( (end-start)/1000000 ))"
+          redis-cli ping
