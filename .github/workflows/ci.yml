@@ -68,16 +68,6 @@ jobs:
   verify:
     name: verify
     runs-on: ubuntu-26.04
-    services:
-      redis:
-        image: redis:7.4-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -92,11 +82,14 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
-      - name: Start PostgreSQL
+      - name: Start PostgreSQL and Redis
         run: |
           sudo pg_ctlcluster 18 main start
           sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
           sudo -u postgres createdb local || true
+          sudo apt-get install -y -qq redis-server || (sudo apt-get update -qq && sudo apt-get install -y -qq redis-server)
+          redis-server --daemonize yes --port 6379
+          for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
       - name: Apply database migrations
         run: bun run db:migrate
       - name: Prove recorded test timings cover every file
@@ -143,16 +136,6 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-26.04
-    services:
-      redis:
-        image: redis:7.4-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -167,11 +150,14 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
-      - name: Start PostgreSQL
+      - name: Start PostgreSQL and Redis
         run: |
           sudo pg_ctlcluster 18 main start
           sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
           sudo -u postgres createdb local || true
+          sudo apt-get install -y -qq redis-server || (sudo apt-get update -qq && sudo apt-get install -y -qq redis-server)
+          redis-server --daemonize yes --port 6379
+          for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
       - name: Apply database migrations
         run: bun run db:migrate
       - name: End-to-end tests (system Chrome)
