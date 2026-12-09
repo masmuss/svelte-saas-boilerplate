@@ -72,6 +72,7 @@ function resolveSpecifier(fromFile: string, specifier: string): string | null {
 		`${base}/index.ts`,
 		`${base}/index.js`
 	];
+	if (base.endsWith('.js')) candidates.push(base.replace(/\.js$/, '.ts'));
 	return candidates.find((candidate) => existsSync(path.join(ROOT, candidate))) ?? null;
 }
 
