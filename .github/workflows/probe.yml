@@ -14,3 +14,8 @@ jobs:
           which google-chrome google-chrome-stable || true
           echo "== cpus =="
           nproc
+          echo "== clusters =="
+          pg_lsclusters || true
+          sudo pg_ctlcluster 18 main start || true
+          pg_isready || true
+          sudo -u postgres psql -tc "select 1" || true
