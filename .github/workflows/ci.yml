@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  DATABASE_URL: postgres://root:mysecretpassword@localhost:5432/local
+  DATABASE_URL: postgres://postgres:mysecretpassword@localhost:5432/local
   REDIS_URL: redis://localhost:6379
   ORIGIN: http://localhost:5173
   BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
@@ -69,19 +69,6 @@ jobs:
     name: verify
     runs-on: ubuntu-26.04
     services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: root
-          POSTGRES_PASSWORD: mysecretpassword
-          POSTGRES_DB: local
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U root -d local"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 15
       redis:
         image: redis:7.4-alpine
         ports:
@@ -105,6 +92,11 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Start PostgreSQL
+        run: |
+          sudo pg_ctlcluster 18 main start
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
+          sudo -u postgres createdb local || true
       - name: Apply database migrations
         run: bun run db:migrate
       - name: Prove recorded test timings cover every file
@@ -152,19 +144,6 @@ jobs:
     name: e2e
     runs-on: ubuntu-26.04
     services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: root
-          POSTGRES_PASSWORD: mysecretpassword
-          POSTGRES_DB: local
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U root -d local"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 15
       redis:
         image: redis:7.4-alpine
         ports:
@@ -188,6 +167,11 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Start PostgreSQL
+        run: |
+          sudo pg_ctlcluster 18 main start
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
+          sudo -u postgres createdb local || true
       - name: Apply database migrations
         run: bun run db:migrate
       - name: End-to-end tests (system Chrome)
