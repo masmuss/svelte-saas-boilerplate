@@ -1,0 +1,16 @@
+name: probe
+on: [push, workflow_dispatch]
+jobs:
+  probe:
+    runs-on: ubuntu-26.04
+    steps:
+      - run: |
+          echo "== postgres =="
+          which psql pg_ctlcluster pg_isready || true
+          ls /usr/lib/postgresql || true
+          echo "== redis =="
+          which redis-server redis-cli || true
+          echo "== chrome =="
+          which google-chrome google-chrome-stable || true
+          echo "== cpus =="
+          nproc
