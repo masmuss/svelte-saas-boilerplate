@@ -17,12 +17,13 @@ export const load: PageServerLoad = async (event) => ({
 
 export const actions: Actions = {
 	default: async (event) => {
+		const form = await superValidate(event, zod4(resetPasswordSchema));
 		const limit = await consumeRateLimit(rateLimitKey(event, 'reset-password'), 5, 300_000);
 		if (!limit.allowed) {
-			return fail(429, { message: `Too many attempts. Try again in ${limit.retryAfter}s.` });
+			form.message = `Too many attempts. Try again in ${limit.retryAfter}s.`;
+			return fail(429, { form });
 		}
 
-		const form = await superValidate(event, zod4(resetPasswordSchema));
 		if (!form.valid) return fail(400, { form });
 
 		try {

@@ -1,9 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import BellIcon from 'phosphor-svelte/lib/Bell';
 	import CaretUpDownIcon from 'phosphor-svelte/lib/CaretUpDown';
-	import CreditCardIcon from 'phosphor-svelte/lib/CreditCard';
-	import SealCheckIcon from 'phosphor-svelte/lib/SealCheck';
 	import SignOutIcon from 'phosphor-svelte/lib/SignOut';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -39,8 +36,10 @@
 						class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 					>
 						<Avatar.Root class="size-8 rounded-lg">
-							<Avatar.Image src={user.image ?? undefined} alt={user.name} />
-							<Avatar.Fallback class="rounded-lg">{userInitials}</Avatar.Fallback>
+							<Avatar.Image src={user.image ?? undefined} alt="" />
+							<Avatar.Fallback class="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+								{userInitials}
+							</Avatar.Fallback>
 						</Avatar.Root>
 						<div class="grid flex-1 text-start text-sm leading-tight">
 							<span class="truncate font-medium">{user.name}</span>
@@ -59,8 +58,10 @@
 				<DropdownMenu.Label class="p-0 font-normal">
 					<div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
 						<Avatar.Root class="size-8 rounded-lg">
-							<Avatar.Image src={user.image ?? undefined} alt={user.name} />
-							<Avatar.Fallback class="rounded-lg">{userInitials}</Avatar.Fallback>
+							<Avatar.Image src={user.image ?? undefined} alt="" />
+							<Avatar.Fallback class="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+								{userInitials}
+							</Avatar.Fallback>
 						</Avatar.Root>
 						<div class="grid flex-1 text-start text-sm leading-tight">
 							<span class="truncate font-medium">{user.name}</span>
@@ -75,26 +76,15 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
-						<SealCheckIcon aria-hidden="true" />
-						Account
+						{#snippet child({ props })}
+							<form method="post" action="/dashboard?/signOut" use:enhance>
+								<Button {...props} type="submit" variant="ghost" class="w-full justify-start">
+									<SignOutIcon data-icon="inline-start" aria-hidden="true" />
+									Log out
+								</Button>
+							</form>
+						{/snippet}
 					</DropdownMenu.Item>
-					<DropdownMenu.Item>
-						<CreditCardIcon aria-hidden="true" />
-						Billing
-					</DropdownMenu.Item>
-					<DropdownMenu.Item>
-						<BellIcon aria-hidden="true" />
-						Notifications
-					</DropdownMenu.Item>
-				</DropdownMenu.Group>
-				<DropdownMenu.Separator />
-				<DropdownMenu.Group>
-					<form method="post" action="/dashboard?/signOut" use:enhance>
-						<Button type="submit" variant="ghost" class="w-full justify-start">
-							<SignOutIcon aria-hidden="true" />
-							Log out
-						</Button>
-					</form>
 				</DropdownMenu.Group>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

@@ -44,12 +44,13 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	invite: async (event) => {
+		const form = await superValidate(event, zod4(inviteMemberSchema));
 		const organizationId = event.locals.organizationId;
 		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'invitation:create')) {
-			return fail(403, { message: 'You cannot invite members to this organization.' });
+			form.message = 'You cannot invite members to this organization.';
+			return fail(403, { form });
 		}
 
-		const form = await superValidate(event, zod4(inviteMemberSchema));
 		if (!form.valid) return fail(400, { form });
 
 		try {
@@ -121,10 +122,12 @@ export const actions: Actions = {
 		const formData = await event.request.formData();
 		const email = formData.get('email');
 		const role = formData.get('role');
+		const roleKeys = typeof role === 'string' ? role.split(',').map((key) => key.trim()) : [];
 		if (
 			typeof email !== 'string' ||
 			typeof role !== 'string' ||
-			!organizationRoles.includes(role as never)
+			roleKeys.length === 0 ||
+			roleKeys.some((key) => !organizationRoles.includes(key as never))
 		) {
 			return fail(400, { message: 'Invalid invitation.' });
 		}

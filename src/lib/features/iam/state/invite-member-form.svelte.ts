@@ -5,11 +5,17 @@ import { inviteMemberSchema, type InviteMemberSchema } from '../schema.js';
 
 export type InviteMemberFormInitial = SuperValidated<Infer<InviteMemberSchema>>;
 
-export function createInviteMemberForm(initialForm: InviteMemberFormInitial) {
+export function createInviteMemberForm(
+	initialForm: InviteMemberFormInitial,
+	onSuccess?: () => void
+) {
 	return superForm(initialForm, {
 		validators: zod4Client(inviteMemberSchema),
 		onResult: ({ result }) => {
-			if (result.type === 'success') notifySaved('Invitation sent');
+			if (result.type === 'success') {
+				notifySaved('Invitation sent');
+				onSuccess?.();
+			}
 		}
 	});
 }

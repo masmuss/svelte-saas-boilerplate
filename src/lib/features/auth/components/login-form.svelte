@@ -3,6 +3,8 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as Form from '#lib/components/ui/form/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import FormFeedback from '#lib/components/form-feedback.svelte';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLFormAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
@@ -41,7 +43,15 @@
 			<Form.Control>
 				{#snippet children({ props })}
 					<Form.Label>Email</Form.Label>
-					<Input {...props} bind:value={$formData.email} placeholder="m@example.com" required />
+					<Input
+						{...props}
+						bind:value={$formData.email}
+						type="email"
+						inputmode="email"
+						autocomplete="email"
+						placeholder="m@example.com"
+						required
+					/>
 				{/snippet}
 			</Form.Control>
 			<Form.FieldErrors />
@@ -58,18 +68,25 @@
 							Forgot your password?
 						</a>
 					</div>
-					<Input {...props} bind:value={$formData.password} type="password" required />
+					<Input
+						{...props}
+						bind:value={$formData.password}
+						type="password"
+						autocomplete="current-password"
+						required
+					/>
 				{/snippet}
 			</Form.Control>
 		</Form.Field>
-		{#if $message}
-			<Field.Field>
-				<Field.Error>{$message}</Field.Error>
-			</Field.Field>
-		{/if}
-		<Form.Button type="submit" disabled={$submitting}
-			>{$submitting ? 'Signing in...' : 'Login'}</Form.Button
-		>
+		<FormFeedback message={$message} />
+		<Form.Button type="submit" disabled={$submitting}>
+			{#if $submitting}
+				<Spinner data-icon="inline-start" />
+				Signing in...
+			{:else}
+				Login
+			{/if}
+		</Form.Button>
 		<Field.Field>
 			<Field.Description class="text-center">
 				Don't have an account?

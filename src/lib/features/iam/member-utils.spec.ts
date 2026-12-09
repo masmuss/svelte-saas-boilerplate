@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import type { MemberItem } from '#lib/types.ts';
+import {
+	ALL_ROLES_FILTER,
+	filterMembers,
+	getInitials,
+	matchesMemberFilters
+} from './member-utils.js';
+
+const member: MemberItem = {
+	id: 'member-1',
+	userId: 'user-1',
+	name: 'Seed User',
+	email: 'seed@example.com',
+	image: null,
+	role: 'owner',
+	joinedAt: '2026-01-01T00:00:00.000Z'
+};
+
+describe('member utilities', () => {
+	it('builds avatar initials from a display name', () => {
+		expect(getInitials('Seed User')).toBe('SU');
+		expect(getInitials('')).toBe('?');
+	});
+
+	it('matches members by name, email, and role', () => {
+		expect(matchesMemberFilters(member, { query: 'seed', role: ALL_ROLES_FILTER })).toBe(true);
+		expect(matchesMemberFilters(member, { query: '', role: 'admin' })).toBe(false);
+		expect(matchesMemberFilters(member, { query: 'missing', role: ALL_ROLES_FILTER })).toBe(false);
+	});
+
+	it('filters a member collection', () => {
+		const other = { ...member, id: 'member-2', role: 'admin', name: 'Other Admin' };
+		expect(filterMembers([member, other], { query: '', role: 'admin' })).toEqual([other]);
+	});
+});

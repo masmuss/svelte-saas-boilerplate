@@ -1,7 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createOrganizationSchema } from '#lib/features/organization/index.js';
+import { hasPermission } from '#lib/permissions.ts';
 import { auth } from '#lib/server/auth.ts';
+import { roles } from '#lib/server/authz/statements.ts';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
@@ -18,10 +20,36 @@ export const load: PageServerLoad = async (event) => {
 			zod4(createOrganizationSchema)
 		)
 	]);
+	const canViewMembers = hasPermission(event.locals.permissions ?? {}, 'ac:read');
+	const memberList =
+		active && canViewMembers
+			? await auth.api.listMembers({
+					headers: event.request.headers,
+					query: { organizationId: active.id }
+				})
+			: null;
+	const organizationMembers = memberList?.members ?? [];
+
+	const roleSummaries = Object.entries(roles).map(([role, definition]) => ({
+		role,
+		memberCount: canViewMembers
+			? organizationMembers.filter((member) =>
+					member.role
+						.split(',')
+						.map((value) => value.trim())
+						.includes(role)
+				).length
+			: null,
+		permissions: Object.entries(definition.statements)
+			.filter(([, actions]) => actions.length > 0)
+			.map(([resource]) => resource)
+	}));
 
 	return {
 		activeOrganization: active ? { id: active.id, name: active.name, slug: active.slug } : null,
 		canUpdate: Boolean(active),
+		memberCount: canViewMembers ? organizationMembers.length : null,
+		roleSummaries,
 		createForm,
 		updateForm
 	};
@@ -51,10 +79,13 @@ export const actions: Actions = {
 	},
 
 	update: async (event) => {
-		const organizationId = event.locals.organizationId;
-		if (!organizationId) return fail(400, { message: 'No active organization.' });
-
 		const form = await superValidate(event, zod4(createOrganizationSchema));
+		const organizationId = event.locals.organizationId;
+		if (!organizationId) {
+			form.message = 'No active organization.';
+			return fail(400, { form });
+		}
+
 		if (!form.valid) return fail(400, { form });
 
 		try {

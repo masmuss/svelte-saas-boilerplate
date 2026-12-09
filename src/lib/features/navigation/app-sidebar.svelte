@@ -39,7 +39,7 @@
 </script>
 
 <Sidebar.Root bind:ref {collapsible} {...restProps}>
-	<Sidebar.Header>
+	<Sidebar.Header class="pe-12 md:pe-0">
 		<OrganizationSwitcher
 			organizationItems={navigation.organizations}
 			{activeOrganizationId}
@@ -47,12 +47,15 @@
 		/>
 	</Sidebar.Header>
 	<Sidebar.Content>
-		<NavMain items={navigation.main} />
-		<NavProjects
-			organizations={navigation.organizations}
-			{activeOrganizationId}
-			onSelect={organizationSwitcher.select}
-		/>
+		<nav class="flex flex-col gap-2" aria-label="Primary navigation">
+			<NavMain items={navigation.main} />
+			<NavProjects
+				organizations={navigation.organizations}
+				{activeOrganizationId}
+				onSelect={organizationSwitcher.select}
+				pending={organizationSwitcher.pending}
+			/>
+		</nav>
 	</Sidebar.Content>
 	<Sidebar.Footer class="flex flex-col gap-1">
 		<ShortcutHelp />
