@@ -10,7 +10,9 @@ export default defineConfig({
 		baseURL: 'http://127.0.0.1:5173',
 		trace: 'on-first-retry'
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	// GitHub's ubuntu runners ship Chrome stable. Using it removes the
+	// ~26s Playwright browser download from the e2e critical path.
+	projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
 	webServer: {
 		command: 'bun run dev -- --host 127.0.0.1 --port 5173',
 		url: 'http://127.0.0.1:5173',

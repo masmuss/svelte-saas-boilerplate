@@ -187,18 +187,10 @@ jobs:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
-      - uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Apply database migrations
         run: bun run db:migrate
-      - name: Install browser (cache miss only)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run playwright:install
-      - name: End-to-end tests
+      - name: End-to-end tests (system Chrome)
         run: timeout 60s bun run test:e2e
 
   build:
