@@ -51,9 +51,10 @@ Same repository, same runner label (`ubuntu-26.04`), no retries.
 | Sonar fixes                 | 67.0s | one 32s `apt-get install` outlier   |
 | Redis from downloaded debs  | 39.0s | outlier path removed                |
 | four e2e workers            | 40.0s | local e2e 13.1s -> 9.0s             |
+| full suite on `main` (push) | 32.0s | 22/22 test files, timings verified  |
 
-Post-fix median total wall: **39.5s**, range 35-40s. That is a **73% cut** from the
-144.5s median.
+Post-fix median total wall on PRs: **39.5s**, range 35-40s. That is a **73% cut** from the
+144.5s median. The full-suite push to `main` ran in 32s.
 
 Per-job wall time on those runs:
 
@@ -132,38 +133,37 @@ same compute. What changed is wall clock, from 144.5s to ~40s. If this repositor
 private, at the list price for a 4-vCPU Linux runner ($0.016/min) the work would cost
 about $0.039 per run — roughly $3.90/month for 100 runs — identical before and after.
 
-## Repository settings (apply after this lands on the default branch)
+## Repository settings
 
-The workflow now accepts `merge_group` and keeps the job name `verify`, so the current
-required check keeps working during the transition. Two settings changes remain, and both
-must land after the new workflow is on `main`; applying them earlier would require checks
-that do not exist yet and stall every merge:
+The required checks on `main` now include every new job. Verified through the API:
+
+```
+verify, lint, typecheck, e2e, build, docker, SonarCloud Code Analysis (strict)
+```
+
+The merge queue is the one remaining setting, and it is blocked by repository ownership,
+not by configuration. GitHub only offers merge queues in **organization-owned** public
+repositories; this repository is owned by a personal account. The ruleset is prepared and
+reviewable at `.github/rulesets/main-merge-queue.json`; after transferring the repository
+to an organization it is one call:
 
 ```sh
-# 1. Require every new job on main (verify and Sonar stay).
-gh api -X PATCH repos/masmuss/svelte-saas-boilerplate/branches/main/protection/required_status_checks \
-  -f strict=true \
-  -f 'contexts[]=verify' \
-  -f 'contexts[]=lint' \
-  -f 'contexts[]=typecheck' \
-  -f 'contexts[]=e2e' \
-  -f 'contexts[]=build' \
-  -f 'contexts[]=docker' \
-  -f 'contexts[]=SonarCloud Code Analysis'
-
-# 2. Merge queue for main (public repos have it without a paid plan).
-gh api -X POST repos/masmuss/svelte-saas-boilerplate/rulesets \
+gh api -X POST repos/<org>/svelte-saas-boilerplate/rulesets \
   --input .github/rulesets/main-merge-queue.json
 ```
 
-The merge queue runs the full unit suite and every other job, so the narrowed PR run is
-feedback only; the queue is the gate.
+Until then, `main` still runs the full suite on every push (verified: 32s, 22/22 test files,
+timings checked) and PRs run the narrowed set plus all six jobs. The workflow already
+accepts `merge_group`, so enabling the queue later needs no workflow change.
 
-## Not done without an account or budget
+## Not done without an account, ownership or budget
 
+- Merge queue. Requires the repository to be owned by an organization; creating a free
+  organisation and transferring the repository is an account-level decision, not a code
+  change. Everything else is prepared.
 - Larger or self-hosted runners (waiting is already 1-3s; the win would be faster cores).
-  GitHub larger runners require an organisation with billing; this repo is user-owned.
+  GitHub larger runners require an organisation with billing.
 - A baked runner image with Bun, PostgreSQL, Redis and Chrome preinstalled. Requires a
   container registry and an image build pipeline.
 - Coupling e2e to a build artifact to shave the last ~10s. It trades job independence for
-  seconds and is not worth it at a 40s total.
+  seconds and is not worth it at a ~40s total.
