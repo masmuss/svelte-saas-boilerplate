@@ -6,7 +6,7 @@
 	let { records }: { records: UsageRecordItem[] } = $props();
 
 	function humanizeMetric(value: string): string {
-		const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
+		const words = value.replaceAll(/([a-z])([A-Z])/g, '$1 $2').replaceAll(/[-_]/g, ' ');
 		return words.charAt(0).toUpperCase() + words.slice(1);
 	}
 </script>

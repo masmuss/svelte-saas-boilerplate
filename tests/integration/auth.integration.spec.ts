@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ORIGIN } from '$app/env/private';
 
 vi.mock('$app/server', () => ({
-	getRequestEvent: () => undefined
+	getRequestEvent: () => {}
 }));
 
 import { auth } from '#lib/server/auth.ts';

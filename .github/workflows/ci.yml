@@ -4,63 +4,193 @@ on:
   push:
     branches: [dev, main]
   pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+# A newer commit on the same branch makes the in-flight PR run obsolete.
+# Main and merge-queue runs are never cancelled: they gate what lands.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DATABASE_URL: postgres://postgres:mysecretpassword@localhost:5432/local
+  REDIS_URL: redis://localhost:6379
+  ORIGIN: http://localhost:5173
+  BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
+  EMAIL_PROVIDER: console
 
 jobs:
-  verify:
+  lint:
+    name: lint
     runs-on: ubuntu-26.04
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: root
-          POSTGRES_PASSWORD: mysecretpassword
-          POSTGRES_DB: local
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7.4-alpine
-        ports:
-          - 6380:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DATABASE_URL: postgres://root:mysecretpassword@localhost:5433/local
-      REDIS_URL: redis://localhost:6380
-      ORIGIN: http://localhost:5173
-      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
-      EMAIL_PROVIDER: console
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
+        with:
+          filter: blob:none
+          fetch-depth: 1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
-
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Lint (oxlint + Svelte rules)
+        run: timeout 15s bun run lint
+      - name: Format check
+        run: timeout 10s bun run fmt:check
 
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Typecheck (Svelte + TypeScript 7 via tsgo)
+        run: timeout 20s bun run check
+
+  verify:
+    name: verify
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Start PostgreSQL and Redis
+        run: |
+          sudo pg_ctlcluster 18 main start
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
+          sudo -u postgres createdb local || true
+          # Fetching the three debs and installing them takes ~4s and does not
+          # depend on apt index freshness. `apt-get install` was measured
+          # between 7s and 32s. liblzf1 is redis-tools' only missing dependency.
+          deb_dir="$RUNNER_TEMP/redis-debs"
+          mkdir -p "$deb_dir"
+          (cd "$deb_dir" && apt-get download redis-server redis-tools liblzf1) >/dev/null 2>&1
+          if ! sudo dpkg -i "$deb_dir"/*.deb >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq redis-server
+          fi
+          redis-server --daemonize yes --port 6379
+          for attempt in 1 2 3 4 5; do redis-cli ping && break || sleep 1; done
       - name: Apply database migrations
         run: bun run db:migrate
+      - name: Prove recorded test timings cover every file
+        if: github.event_name != 'pull_request'
+        run: bun scripts/ci/test-plan.ts --verify
+      - name: Select affected tests
+        id: selection
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            bun scripts/ci/select-tests.ts
+          else
+            bun scripts/ci/select-tests.ts --all
+          fi
+      - name: Tests
+        if: steps.selection.outputs.files != ''
+        env:
+          SELECTED_TESTS: ${{ steps.selection.outputs.files }}
+        run: |
+          # shellcheck disable=SC2086
+          timeout 30s bun run test -- --reporter=json --outputFile=vitest.json $SELECTED_TESTS
+      - name: No tests reached by this diff
+        if: steps.selection.outputs.files == ''
+        run: echo "No unit test imports a changed file; nothing to run."
+      - name: Record timings from the full run
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: bun scripts/ci/test-plan.ts --record vitest.json
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: test-times
+          path: ci/test-times.json
 
-      - name: Install browser for component tests
-        run: bun run playwright:install
+  e2e:
+    name: e2e
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # Every e2e spec is a GET or a header check; none submits a form, so the
+      # rate limiter (the only Redis consumer) is never reached. Redis
+      # behaviour is covered by tests/integration/rate-limit.integration.spec.ts.
+      - name: Start PostgreSQL
+        run: |
+          sudo pg_ctlcluster 18 main start
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'mysecretpassword';"
+          sudo -u postgres createdb local || true
+      - name: Apply database migrations
+        run: bun run db:migrate
+      - name: End-to-end tests (system Chrome)
+        run: timeout 60s bun run test:e2e
 
-      - run: bun run check
-      - run: bun run lint
-      - run: bun run test
-      - run: bun run test:e2e
-      - run: bun run --bun build
+  build:
+    name: build
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Build
+        run: timeout 30s bun run build
 
+  docker:
+    name: docker
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
       - name: Build Docker image
-        run: docker build -t svelte-saas-boilerplate:ci .
+        run: timeout 90s docker build -t svelte-saas-boilerplate:ci .

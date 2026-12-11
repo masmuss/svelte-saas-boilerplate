@@ -23,7 +23,7 @@ export function getOrganizationInitials(name: string): string {
 export function humanizePermission(resource: string): string {
 	if (permissionLabels[resource]) return permissionLabels[resource];
 
-	const words = resource.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
+	const words = resource.replaceAll(/([a-z])([A-Z])/g, '$1 $2').replaceAll(/[-_]/g, ' ');
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

@@ -39,7 +39,7 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		allowed: true,
-		notifications: notifications.map(toNotificationItem),
+		notifications: notifications.map((item) => toNotificationItem(item)),
 		unreadCount
 	};
 };
