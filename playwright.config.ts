@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
 	testDir: './e2e',
 	fullyParallel: true,
+	// Six specs on a 4-vCPU runner: four workers finish in two waves instead
+	// of three. Every test is independent and re-runs its own navigation.
+	workers: process.env.CI ? 4 : undefined,
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
 	reporter: 'list',
