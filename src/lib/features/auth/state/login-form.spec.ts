@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	superForm: vi.fn((initial: unknown) => ({ form: initial })),
-	zod4Client: vi.fn(() => ({ validate: () => undefined }))
+	zod4Client: vi.fn(() => ({ validate: () => {} }))
 }));
 
 vi.mock('sveltekit-superforms', () => ({ superForm: mocks.superForm }));

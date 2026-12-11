@@ -8,7 +8,7 @@ cp .env.example .env
 bun run db:start
 bun run db:migrate
 bun run db:seed
-bun run --bun dev
+bun run dev
 ```
 
 Run the email worker in a second terminal so verification, reset, and invitation emails are delivered:

@@ -8,6 +8,7 @@
 		title,
 		description,
 		confirmLabel,
+		triggerLabel = confirmLabel,
 		action,
 		fields,
 		variant = 'destructive',
@@ -16,6 +17,7 @@
 		title: string;
 		description: string;
 		confirmLabel: string;
+		triggerLabel?: string;
 		action: string;
 		fields?: Snippet;
 		variant?: ButtonVariant;
@@ -26,7 +28,7 @@
 <AlertDialog.Root>
 	<AlertDialog.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} {variant} size="sm">{confirmLabel}</Button>
+			<Button {...props} {variant} size="sm" aria-label={triggerLabel}>{confirmLabel}</Button>
 		{/snippet}
 	</AlertDialog.Trigger>
 	<AlertDialog.Content>

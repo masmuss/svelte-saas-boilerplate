@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	getSession: vi.fn(),
+	setActiveOrganization: vi.fn(),
 	svelteKitHandler: vi.fn(),
 	resolve: vi.fn(),
 	select: vi.fn(),
@@ -22,7 +23,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/server/auth.ts', () => ({
-	auth: { api: { getSession: mocks.getSession } }
+	auth: {
+		api: { getSession: mocks.getSession, setActiveOrganization: mocks.setActiveOrganization }
+	}
 }));
 
 vi.mock('better-auth/svelte-kit', () => ({
@@ -57,6 +60,7 @@ describe('handleBetterAuth', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getSession.mockResolvedValue(null);
+		mocks.setActiveOrganization.mockResolvedValue({});
 		mocks.svelteKitHandler.mockImplementation(
 			async ({ resolve }: { resolve: typeof mocks.resolve }) => resolve()
 		);
@@ -83,6 +87,43 @@ describe('handleBetterAuth', () => {
 		expect(mocks.resolve).toHaveBeenCalledOnce();
 	});
 
+	it('activates the only organization when the session has no active organization', async () => {
+		const event = makeEvent('/dashboard');
+		mocks.getSession.mockResolvedValue({
+			session: { activeOrganizationId: null },
+			user: { id: 'user-1', platformRole: null }
+		});
+		mocks.limit.mockResolvedValue([{ organizationId: 'org-1', role: 'owner' }]);
+		mocks.resolvePermissions.mockResolvedValue({ project: ['read'] });
+		mocks.getEntitlements.mockResolvedValue({ ...mocks.noEntitlements, isActive: true });
+
+		await handle({ event, resolve: mocks.resolve });
+
+		expect(mocks.setActiveOrganization).toHaveBeenCalledWith({
+			headers: event.request.headers,
+			body: { organizationId: 'org-1' }
+		});
+		expect(event.locals.organizationId).toBe('org-1');
+		expect(event.locals.permissions).toEqual({ project: ['read'] });
+	});
+
+	it('keeps organization selection open when the user has multiple organizations', async () => {
+		const event = makeEvent('/dashboard');
+		mocks.getSession.mockResolvedValue({
+			session: { activeOrganizationId: null },
+			user: { id: 'user-1', platformRole: null }
+		});
+		mocks.limit.mockResolvedValue([
+			{ organizationId: 'org-1', role: 'owner' },
+			{ organizationId: 'org-2', role: 'member' }
+		]);
+
+		await handle({ event, resolve: mocks.resolve });
+
+		expect(mocks.setActiveOrganization).not.toHaveBeenCalled();
+		expect(event.locals.organizationId).toBeNull();
+	});
+
 	it('clears stale organization context when membership no longer exists', async () => {
 		const event = makeEvent('/dashboard/billing');
 		mocks.getSession.mockResolvedValue({
@@ -100,7 +141,7 @@ describe('handleBetterAuth', () => {
 
 describe('handleError', () => {
 	it('logs a structured error without throwing', () => {
-		const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
 		expect(() =>
 			handleError({

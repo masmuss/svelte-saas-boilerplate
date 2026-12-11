@@ -12,7 +12,9 @@
 <main id="main-content" class="flex min-h-svh items-center justify-center px-6 py-12">
 	<Card.Root class="w-full max-w-md">
 		<Card.Header>
-			<Card.Title>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</Card.Title>
+			<Card.Title>
+				<h1>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</h1>
+			</Card.Title>
 			<Card.Description>
 				{page.error?.message ?? 'An unexpected error occurred. Please try again.'}
 			</Card.Description>

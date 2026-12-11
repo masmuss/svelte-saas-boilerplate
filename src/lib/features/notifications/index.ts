@@ -1,1 +1,1 @@
-export { default as NotificationList } from './components/notification-list.svelte';
+export { default as NotificationInbox } from './components/notification-inbox.svelte';

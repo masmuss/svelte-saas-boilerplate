@@ -17,7 +17,7 @@
 <AuthShell>
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Organization invitation</Card.Title>
+			<Card.Title><h1>Organization invitation</h1></Card.Title>
 			<Card.Description>
 				{data.invitation.inviterEmail || 'A teammate'} invited you to join
 				{data.invitation.organizationName} as {data.invitation.role}.

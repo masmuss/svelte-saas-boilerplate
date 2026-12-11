@@ -1,13 +1,16 @@
 pre-commit:
   parallel: true
   jobs:
-    - run: bunx --bun prettier --write --ignore-unknown {staged_files}
+    - run: bun fmt --staged --no-script
       stage_fixed: true
-    - run: bunx --bun eslint --fix --max-warnings=0 {staged_files}
-      stage_fixed: true
+    - run: ./node_modules/.bin/oxlint {staged_files}
       glob: '*.{js,cjs,mjs,ts,svelte}'
-    - run: bunx --bun svelte-check --tsconfig ./tsconfig.json
-      glob: '*.{js,cjs,mjs,ts,svelte}'
+    - run: ./node_modules/.bin/eslint {staged_files}
+      glob: '*.svelte'
+
+pre-push:
+  jobs:
+    - run: bun run lint && bun run fmt:check && bun run check && bun run test
 
 commit-msg:
   jobs:

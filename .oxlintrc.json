@@ -1,0 +1,57 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "error",
+		"perf": "error",
+		"pedantic": "error"
+	},
+	"ignorePatterns": [".svelte-kit/**", "build/**", "static/**", "drizzle/**", "test-results/**"],
+	"rules": {
+		// Style-only rules that duplicate the formatter or encode a different
+		// house style than this repo. None of these can catch a defect.
+		"sort-imports": "off",
+		"no-inline-comments": "off",
+		"require-unicode-regexp": "off",
+		"max-lines": "off",
+		"max-lines-per-function": "off",
+		"import/max-dependencies": "off",
+		"unicorn/no-null": "off",
+		"unicorn/prefer-top-level-await": "off",
+		"unicorn/consistent-function-scoping": "off",
+		"unicorn/no-array-sort": "off",
+		"oxc/no-rest-spread-properties": "off",
+		// Loops that must await are explicit here; concurrency is chosen per call.
+		"no-await-in-loop": "off",
+		// Port implementations return `Promise` without awaiting, and CSS imports
+		// are intentionally side-effectful. Neither is a defect.
+		"require-await": "off",
+		"import/no-unassigned-import": "off",
+		// Zod ships a default export that this repo imports as `z` on purpose.
+		"import/no-named-as-default": "off",
+		// Test-only rules that forbid standard Vitest patterns used in this repo.
+		"vitest/require-hook": "off",
+		"vitest/no-conditional-in-test": "off",
+		"vitest/require-mock-type-parameters": "off",
+		"vitest/require-to-throw-message": "off"
+	},
+	"overrides": [
+		{
+			"files": ["src/lib/components/ui/**"],
+			"rules": {
+				// Generated shadcn-svelte source; keep correctness checks, skip
+				// stylistic rules the generator does not follow.
+				"unicorn/no-useless-undefined": "off",
+				"typescript/ban-types": "off"
+			}
+		},
+		{
+			"files": ["src/app.d.ts"],
+			"rules": {
+				// `export {}` is what makes the file a module for `declare global`.
+				"unicorn/require-module-specifiers": "off"
+			}
+		}
+	]
+}

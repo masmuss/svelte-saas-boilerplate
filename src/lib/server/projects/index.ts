@@ -20,7 +20,12 @@ export async function listProjects(organizationId: string): Promise<ProjectItem[
 		.where(eq(project.organizationId, organizationId))
 		.orderBy(desc(project.createdAt));
 
-	return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+	return rows.map((row) => ({
+		id: row.id,
+		name: row.name,
+		description: row.description,
+		createdAt: row.createdAt.toISOString()
+	}));
 }
 
 export async function createProject(

@@ -26,7 +26,9 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		usage: rows.map((row) => ({
-			...row,
+			id: row.id,
+			metric: row.metric,
+			quantity: row.quantity,
 			periodStart: row.periodStart.toISOString(),
 			periodEnd: row.periodEnd.toISOString()
 		}))

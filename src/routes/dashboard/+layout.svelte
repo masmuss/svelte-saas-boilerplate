@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -39,7 +40,7 @@
 				<Breadcrumb.Root>
 					<Breadcrumb.List>
 						<Breadcrumb.Item class="hidden md:block">
-							<Breadcrumb.Link href="/dashboard">Dashboard</Breadcrumb.Link>
+							<Breadcrumb.Link href={resolve('/dashboard')}>Dashboard</Breadcrumb.Link>
 						</Breadcrumb.Item>
 						<Breadcrumb.Separator class="hidden md:block" />
 						<Breadcrumb.Item>
@@ -49,8 +50,8 @@
 				</Breadcrumb.Root>
 			</div>
 		</header>
-		<main id="main-content" class="flex flex-1 flex-col gap-4 p-4 pt-0">
+		<div id="main-content" tabindex="-1" class="flex flex-1 flex-col gap-4 p-4 pt-0">
 			{@render children()}
-		</main>
+		</div>
 	</Sidebar.Inset>
 </Sidebar.Provider>

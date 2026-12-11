@@ -67,6 +67,28 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 					event.locals.permissions = permissions;
 					event.locals.entitlements = entitlements;
 				}
+			} else {
+				const memberships = await db
+					.select({ organizationId: member.organizationId, role: member.role })
+					.from(member)
+					.where(eq(member.userId, session.user.id))
+					.limit(2);
+				const [membership] = memberships;
+
+				if (memberships.length === 1 && membership) {
+					await auth.api.setActiveOrganization({
+						headers: event.request.headers,
+						body: { organizationId: membership.organizationId }
+					});
+					event.locals.organizationId = membership.organizationId;
+					event.locals.role = membership.role;
+					const [permissions, entitlements] = await Promise.all([
+						resolvePermissions(membership.role, membership.organizationId),
+						getEntitlements(membership.organizationId)
+					]);
+					event.locals.permissions = permissions;
+					event.locals.entitlements = entitlements;
+				}
 			}
 		}
 	}

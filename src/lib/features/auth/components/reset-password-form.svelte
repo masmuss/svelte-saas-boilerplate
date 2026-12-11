@@ -2,6 +2,8 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as Form from '#lib/components/ui/form/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import FormFeedback from '#lib/components/form-feedback.svelte';
 	import { untrack } from 'svelte';
 	import type { Infer, SuperValidated } from 'sveltekit-superforms';
 	import type { ResetPasswordSchema } from '../schema.js';
@@ -26,18 +28,28 @@
 			<Form.Control>
 				{#snippet children({ props })}
 					<Form.Label>New password</Form.Label>
-					<Input {...props} bind:value={$formData.password} type="password" required />
+					<Input
+						{...props}
+						bind:value={$formData.password}
+						type="password"
+						autocomplete="new-password"
+						required
+					/>
+					<Form.Description>
+						Use 8+ characters with upper and lower case letters, a number and a symbol.
+					</Form.Description>
 				{/snippet}
 			</Form.Control>
 			<Form.FieldErrors />
 		</Form.Field>
-		{#if $message}
-			<Field.Field>
-				<Field.Description>{$message}</Field.Description>
-			</Field.Field>
-		{/if}
+		<FormFeedback message={$message} />
 		<Form.Button type="submit" disabled={$submitting}>
-			{$submitting ? 'Saving...' : 'Reset password'}
+			{#if $submitting}
+				<Spinner data-icon="inline-start" />
+				Saving...
+			{:else}
+				Reset password
+			{/if}
 		</Form.Button>
 	</Field.Group>
 </form>
