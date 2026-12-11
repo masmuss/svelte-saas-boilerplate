@@ -131,7 +131,8 @@ Hot shared components may import a sibling feature file directly instead of its 
 
 `docs/ci-budget.md` records the measured budget and audit numbers. Selection on PRs is
 `scripts/ci/select-tests.ts`; it prints the inputs that force a full run. The merge queue
-always runs the full suite. Timings come from `ci/test-times.json`, regenerated on main.
+always runs the full suite. Timings come from `ci/test-times.json`, recorded by the full run
+on main and uploaded as the `test-times` artifact.
 
 ## Completion criteria
 

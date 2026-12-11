@@ -115,8 +115,9 @@ artifact produced by another job, which couples jobs and hides build/e2e indepen
 a few seconds. The suite and its assertions are unchanged.
 
 Sharding is not used: the slowest file is 6.7s and the suite is 8.7s. `scripts/ci/test-plan.ts`
-records per-file times on main and splits N ways by longest processing time once a shard
-approaches 30s.
+records per-file times from the full run on main (uploaded as the `test-times` artifact;
+commit the refreshed file when it drifts) and splits N ways by longest processing time once
+a shard approaches 30s.
 
 `hk` was considered for local hooks and not adopted: lefthook is already installed,
 runs the staged format + oxlint + Svelte ESLint checks in ~1s, and `hk` would need a
