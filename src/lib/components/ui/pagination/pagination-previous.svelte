@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
-	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
 	import { buttonVariants } from '#lib/components/ui/button/index.js';
 	import { cn } from '#lib/utils.js';
 

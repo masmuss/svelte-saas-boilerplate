@@ -2,7 +2,7 @@
 	import { cn } from '#lib/utils.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import type { NotificationItem } from '#lib/types.ts';
-	import BellIcon from 'phosphor-svelte/lib/Bell';
+	import BellIcon from 'phosphor-svelte/lib/BellIcon';
 	import { formatNotificationTime } from '../notification-format.js';
 
 	let {

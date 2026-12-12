@@ -5,11 +5,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { hasPermission } from '#lib/permissions.ts';
-	import BellIcon from 'phosphor-svelte/lib/Bell';
-	import BoundingBoxIcon from 'phosphor-svelte/lib/BoundingBox';
-	import CreditCardIcon from 'phosphor-svelte/lib/CreditCard';
-	import GearSixIcon from 'phosphor-svelte/lib/GearSix';
-	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThree';
+	import BellIcon from 'phosphor-svelte/lib/BellIcon';
+	import BoundingBoxIcon from 'phosphor-svelte/lib/BoundingBoxIcon';
+	import CreditCardIcon from 'phosphor-svelte/lib/CreditCardIcon';
+	import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
+	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 	import type { Component } from 'svelte';
 	import type { PageProps } from './$types';
 

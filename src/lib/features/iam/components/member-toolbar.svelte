@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import { ALL_ROLES_FILTER } from '../member-utils.js';
 	import { organizationRoles } from '../schema.js';
 

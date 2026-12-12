@@ -3,8 +3,8 @@
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import PencilIcon from 'phosphor-svelte/lib/Pencil';
-	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThree';
+	import PencilIcon from 'phosphor-svelte/lib/PencilIcon';
+	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 	import { getOrganizationInitials } from '../organization-format.js';
 
 	let {

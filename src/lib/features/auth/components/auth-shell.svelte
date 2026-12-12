@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Separator } from '#lib/components/ui/separator/index.js';
-	import CardsThreeIcon from 'phosphor-svelte/lib/CardsThree';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import CardsThreeIcon from 'phosphor-svelte/lib/CardsThreeIcon';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();

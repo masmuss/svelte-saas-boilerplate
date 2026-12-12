@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import PaperPlaneIcon from 'phosphor-svelte/lib/PaperPlane';
+	import PaperPlaneIcon from 'phosphor-svelte/lib/PaperPlaneIcon';
 </script>
 
 <Empty.Root class="rounded-xl border bg-card py-10">

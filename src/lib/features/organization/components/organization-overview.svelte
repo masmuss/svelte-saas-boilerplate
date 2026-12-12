@@ -3,7 +3,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import CreditCardIcon from 'phosphor-svelte/lib/CreditCard';
+	import CreditCardIcon from 'phosphor-svelte/lib/CreditCardIcon';
 
 	let {
 		organization,

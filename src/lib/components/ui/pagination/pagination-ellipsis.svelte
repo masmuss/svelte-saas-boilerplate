@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DotsThreeIcon from 'phosphor-svelte/lib/DotsThree';
+	import DotsThreeIcon from 'phosphor-svelte/lib/DotsThreeIcon';
 	import { cn, type WithElementRef, type WithoutChildren } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
@@ -15,7 +15,7 @@
 	aria-hidden="true"
 	data-slot="pagination-ellipsis"
 	class={cn(
-		"flex size-9 items-center items-center justify-center justify-center [&_svg:not([class*='size-'])]:size-4",
+		"flex size-9 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
 		className
 	)}
 	{...restProps}

@@ -4,7 +4,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import type { ProjectItem } from '#lib/types.ts';
-	import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpen';
+	import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpenIcon';
 
 	let {
 		projects,

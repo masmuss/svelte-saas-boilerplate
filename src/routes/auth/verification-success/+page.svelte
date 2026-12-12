@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import AuthShell from '#lib/features/auth/components/auth-shell.svelte';
-	import EnvelopeOpenIcon from 'phosphor-svelte/lib/EnvelopeOpen';
+	import EnvelopeOpenIcon from 'phosphor-svelte/lib/EnvelopeOpenIcon';
 </script>
 
 <svelte:head>

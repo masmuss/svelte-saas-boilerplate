@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import type { NotificationFilter } from '../notification-format.js';
 
 	let {

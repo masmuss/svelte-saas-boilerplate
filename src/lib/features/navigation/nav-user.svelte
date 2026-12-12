@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import CaretUpDownIcon from 'phosphor-svelte/lib/CaretUpDown';
-	import SignOutIcon from 'phosphor-svelte/lib/SignOut';
+	import CaretUpDownIcon from 'phosphor-svelte/lib/CaretUpDownIcon';
+	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';

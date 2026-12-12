@@ -2,7 +2,7 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { useSidebar } from '#lib/components/ui/sidebar/index.js';
 	import type { OrganizationItem } from '#lib/types.ts';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 
 	let {
 		organizations,

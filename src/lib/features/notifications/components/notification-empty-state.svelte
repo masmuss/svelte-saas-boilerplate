@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import BellIcon from 'phosphor-svelte/lib/Bell';
+	import BellIcon from 'phosphor-svelte/lib/BellIcon';
 
 	let { title, description }: { title: string; description: string } = $props();
 </script>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThree';
+	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 
 	let { hasMembers }: { hasMembers: boolean } = $props();
 </script>

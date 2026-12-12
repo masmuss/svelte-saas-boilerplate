@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
-	import MinusIcon from 'phosphor-svelte/lib/Minus';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import MinusIcon from 'phosphor-svelte/lib/MinusIcon';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import type { Snippet } from 'svelte';
 
