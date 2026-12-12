@@ -4,6 +4,7 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { AppSidebar } from '#lib/features/navigation/index.js';
+	import { NotificationBell } from '#lib/features/notifications/index.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -48,6 +49,14 @@
 						</Breadcrumb.Item>
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
+			</div>
+			<div class="ms-auto flex items-center gap-2 px-4">
+				{#if data.notificationSummary.allowed}
+					<NotificationBell
+						unreadCount={data.notificationSummary.unreadCount}
+						notifications={data.notificationSummary.items}
+					/>
+				{/if}
 			</div>
 		</header>
 		<div id="main-content" tabindex="-1" class="flex flex-1 flex-col gap-4 p-4 pt-0">
