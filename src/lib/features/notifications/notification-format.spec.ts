@@ -4,6 +4,7 @@ import {
 	countUnreadNotifications,
 	filterNotifications,
 	formatNotificationTime,
+	formatUnreadBadge,
 	getNotificationAudienceLabel,
 	getNotificationDateGroup,
 	groupNotifications,
@@ -50,6 +51,12 @@ describe('notification formatting', () => {
 	it('keeps external hrefs unchanged', () => {
 		expect(resolveNotificationHref('https://example.com')).toBe('https://example.com');
 		expect(resolveNotificationHref(null)).toBeNull();
+	});
+
+	it('caps the unread badge label', () => {
+		expect(formatUnreadBadge(0)).toBeNull();
+		expect(formatUnreadBadge(3)).toBe('3');
+		expect(formatUnreadBadge(12)).toBe('9+');
 	});
 });
 

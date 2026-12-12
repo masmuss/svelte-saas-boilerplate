@@ -2,27 +2,18 @@ import { fail, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { hasPermission } from '#lib/permissions.ts';
 import { auth } from '#lib/server/auth.ts';
-import { requireUser } from '#lib/server/auth/guards.ts';
 import {
 	countUnread,
-	getMemberMemberships,
 	listNotifications,
 	markAllRead,
 	markRead
 } from '#lib/server/notifications/index.ts';
+import { notificationScope } from '#lib/server/notifications/scope.ts';
 import { toNotificationItem } from '#lib/server/notifications/dto.ts';
 
 async function scopeFor(event: RequestEvent) {
-	const user = requireUser(event);
 	const organizations = await auth.api.listOrganizations({ headers: event.request.headers });
-	const organizationIds = organizations.map((organization) => organization.id);
-	const memberships = await getMemberMemberships(user.id, organizationIds);
-
-	return {
-		userId: user.id,
-		memberships,
-		isPlatformAdmin: event.locals.isPlatformAdmin ?? false
-	};
+	return notificationScope(event, organizations);
 }
 
 export const load: PageServerLoad = async (event) => {

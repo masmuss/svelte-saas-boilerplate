@@ -19,7 +19,9 @@ interface NotificationFilterOptions {
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
-const relativeTimeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+const relativeTimeFormatter = new Intl.RelativeTimeFormat('en', {
+	numeric: 'auto'
+});
 const audienceLabels: Record<string, string> = {
 	user: 'Direct',
 	tenant_role: 'Organization',
@@ -82,6 +84,14 @@ export function filterNotifications(
 
 export function countUnreadNotifications(notifications: readonly NotificationItem[]): number {
 	return notifications.filter((notification) => !notification.readAt).length;
+}
+
+const MAX_BADGE_COUNT = 9;
+
+/** Badge label for the header bell: hidden at zero and capped so the count stays compact. */
+export function formatUnreadBadge(count: number): string | null {
+	if (count <= 0) return null;
+	return count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(count);
 }
 
 export function groupNotifications(
