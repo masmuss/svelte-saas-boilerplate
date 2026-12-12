@@ -36,7 +36,7 @@
 		/>
 
 		<Tabs.Root bind:value={activeTab} class="gap-4">
-			<Tabs.List variant="line" class="w-auto max-w-full justify-start overflow-x-auto">
+			<Tabs.List>
 				<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
 				<Tabs.Trigger value="details">Details</Tabs.Trigger>
 				{#if canViewMembers}<Tabs.Trigger value="members">Members</Tabs.Trigger>{/if}

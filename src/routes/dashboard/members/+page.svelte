@@ -6,6 +6,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { InvitationList, InviteMemberSheet, MemberList } from '#lib/features/iam/index.js';
 	import type { PageProps } from './$types';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 
 	let { data }: PageProps = $props();
 	const loading = $derived(navigating?.to?.route.id === '/dashboard/members');
@@ -33,9 +34,14 @@
 		</header>
 
 		<Tabs.Root value="members" class="gap-4">
-			<Tabs.List variant="line" class="w-auto max-w-full justify-start overflow-x-auto">
-				<Tabs.Trigger value="members">Members ({data.members.length})</Tabs.Trigger>
-				<Tabs.Trigger value="invitations">Invitations ({data.invitations.length})</Tabs.Trigger>
+			<Tabs.List>
+				<Tabs.Trigger value="members"
+					>Members
+					<Badge>{data.members.length}</Badge>
+				</Tabs.Trigger>
+				<Tabs.Trigger value="invitations"
+					>Invitations <Badge variant="secondary">{data.invitations.length}</Badge></Tabs.Trigger
+				>
 			</Tabs.List>
 
 			<Tabs.Content value="members">
