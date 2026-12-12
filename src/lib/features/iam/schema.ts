@@ -4,7 +4,7 @@ export const organizationRoles = ['owner', 'admin', 'member', 'support'] as cons
 
 export const inviteMemberSchema = z.object({
 	email: z.email('Invalid email address').lowercase().trim(),
-	role: z.enum(organizationRoles)
+	role: z.enum(organizationRoles).default('member')
 });
 
 export type InviteMemberSchema = typeof inviteMemberSchema;

@@ -1,6 +1,12 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { inviteMemberSchema, organizationRoles } from '#lib/features/iam/index.js';
+import {
+	countPendingInvitations,
+	findExistingInvitee,
+	inviteMemberSchema,
+	isAtSeatCapacity,
+	organizationRoles
+} from '#lib/features/iam/index.js';
 import { hasPermission } from '#lib/permissions.ts';
 import { auth } from '#lib/server/auth.ts';
 import { toInvitationItem, toMemberItem } from '#lib/server/auth/members.ts';
@@ -53,14 +59,48 @@ export const actions: Actions = {
 
 		if (!form.valid) return fail(400, { form });
 
+		const [members, invitations] = await Promise.all([
+			auth.api.listMembers({ headers: event.request.headers, query: { organizationId } }),
+			auth.api.listInvitations({ headers: event.request.headers, query: { organizationId } })
+		]);
+		const memberItems = members.members.map((member) => toMemberItem(member));
+		const invitationItems = invitations.map((invitation) => toInvitationItem(invitation));
+
+		const existing = findExistingInvitee(form.data.email, memberItems, invitationItems);
+		if (existing) {
+			form.errors.email = [
+				existing === 'member'
+					? 'This email already belongs to a member.'
+					: 'An invitation is already pending for this email.'
+			];
+			return fail(400, { form });
+		}
+
+		if (
+			isAtSeatCapacity(
+				event.locals.entitlements?.seats ?? 0,
+				memberItems.length,
+				countPendingInvitations(invitationItems)
+			)
+		) {
+			form.message = 'All seats are in use. Upgrade your plan or remove a member first.';
+			return fail(400, { form });
+		}
+
 		try {
-			await auth.api.createInvitation({
+			const invitation = await auth.api.createInvitation({
 				headers: event.request.headers,
 				body: { ...form.data, organizationId }
 			});
-			form.message = 'Invitation sent.';
-			return { form };
-		} catch {
+			return { form, invitation: { id: invitation.id, email: form.data.email } };
+		} catch (error) {
+			const message = error instanceof Error ? error.message : '';
+			if (/already/i.test(message)) {
+				form.errors.email = [
+					'This email already belongs to the organization or has an invitation.'
+				];
+				return fail(400, { form });
+			}
 			form.message = 'Could not send invitation.';
 			return fail(500, { form });
 		}

@@ -4,12 +4,25 @@
 	import TableLoadingCard from '#lib/components/table-loading-card.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import { InvitationList, InviteMemberSheet, MemberList } from '#lib/features/iam/index.js';
+	import {
+		InvitationList,
+		InviteMemberDialog,
+		MemberList,
+		countPendingInvitations,
+		isAtSeatCapacity
+	} from '#lib/features/iam/index.js';
 	import type { PageProps } from './$types';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 
 	let { data }: PageProps = $props();
 	const loading = $derived(navigating?.to?.route.id === '/dashboard/members');
+	const atCapacity = $derived(
+		isAtSeatCapacity(
+			data.entitlements.seats,
+			data.members.length,
+			countPendingInvitations(data.invitations)
+		)
+	);
 </script>
 
 <svelte:head>
@@ -30,7 +43,7 @@
 					Manage who belongs to the active organization and what they can do.
 				</p>
 			</div>
-			{#if data.canInvite}<InviteMemberSheet form={data.form} />{/if}
+			{#if data.canInvite}<InviteMemberDialog form={data.form} {atCapacity} />{/if}
 		</header>
 
 		<Tabs.Root value="members" class="gap-4">
