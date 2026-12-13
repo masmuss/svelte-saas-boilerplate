@@ -6,7 +6,13 @@
 	import type { MemberItem } from '#lib/types.ts';
 	import DotsThreeIcon from 'phosphor-svelte/lib/DotsThreeIcon';
 	import XCircleIcon from 'phosphor-svelte/lib/XCircleIcon';
-	import { getRemovalBlockReason, getRoleChangeBlockReason, splitRoles } from '../member-utils.js';
+	import {
+		getRemovalBlockReason,
+		getRoleChangeBlockReason,
+		canAssignRole,
+		canManageMember,
+		splitRoles
+	} from '../member-utils.js';
 	import { organizationRoles } from '../schema.js';
 
 	let {
@@ -14,7 +20,8 @@
 		members,
 		canChangeRole = false,
 		canRemove = false,
-		currentUserId
+		currentUserId,
+		callerRole
 	}: {
 		member: MemberItem;
 		/** Full member list, used to protect the last owner. */
@@ -22,23 +29,18 @@
 		canChangeRole?: boolean;
 		canRemove?: boolean;
 		currentUserId: string;
+		/** Role of the signed-in user in the active organization. */
+		callerRole: string;
 	} = $props();
 
 	let removeOpen = $state(false);
-	let roleForm = $state<HTMLFormElement>();
-	let roleInput = $state<HTMLInputElement>();
-
-	function changeRole(role: string) {
-		if (!roleForm || !roleInput) return;
-		roleInput.value = role;
-		roleForm.requestSubmit();
-	}
 
 	const roles = $derived(splitRoles(member.role));
+	const manageable = $derived(canManageMember(callerRole, member));
 	const removeBlockedReason = $derived(getRemovalBlockReason(member, members, currentUserId));
 </script>
 
-{#if canChangeRole || canRemove}
+{#if (canChangeRole || canRemove) && manageable}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
@@ -55,14 +57,27 @@
 					<DropdownMenu.SubContent>
 						{#each organizationRoles as role (role)}
 							<DropdownMenu.Item
-								disabled={getRoleChangeBlockReason(member, members, role) !== null}
-								onclick={() => changeRole(role)}
-								class="capitalize"
+								disabled={!canAssignRole(callerRole, role) ||
+									getRoleChangeBlockReason(member, members, role) !== null}
 							>
-								{role}
-								{#if roles.includes(role)}
-									<span class="ms-auto text-xs text-muted-foreground">Current</span>
-								{/if}
+								{#snippet child({ props })}
+									<form method="POST" action="?/role" use:enhanceWithToast={'Role updated'}>
+										<input type="hidden" name="memberId" value={member.id} />
+										<input type="hidden" name="role" value={role} />
+										<button
+											{...props}
+											type="submit"
+											class="w-full text-start capitalize"
+											disabled={!canAssignRole(callerRole, role) ||
+												getRoleChangeBlockReason(member, members, role) !== null}
+										>
+											{role}
+											{#if roles.includes(role)}
+												<span class="ms-auto text-xs text-muted-foreground">Current</span>
+											{/if}
+										</button>
+									</form>
+								{/snippet}
 							</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.SubContent>
@@ -84,17 +99,6 @@
 			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
-
-	<form
-		bind:this={roleForm}
-		method="POST"
-		action="?/role"
-		use:enhanceWithToast={'Role updated'}
-		class="hidden"
-	>
-		<input type="hidden" name="memberId" value={member.id} />
-		<input bind:this={roleInput} type="hidden" name="role" />
-	</form>
 
 	{#if canRemove}
 		<ConfirmAction

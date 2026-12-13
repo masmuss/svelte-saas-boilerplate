@@ -12,7 +12,8 @@
 		members,
 		canChangeRole = false,
 		canRemove = false,
-		currentUserId
+		currentUserId,
+		callerRole
 	}: {
 		member: MemberItem;
 		/** Full member list, used to protect the last owner. */
@@ -20,6 +21,8 @@
 		canChangeRole?: boolean;
 		canRemove?: boolean;
 		currentUserId: string;
+		/** Role of the signed-in user in the active organization. */
+		callerRole: string;
 	} = $props();
 
 	const roles = $derived(splitRoles(member.role));
@@ -51,7 +54,14 @@
 			</div>
 		</div>
 		{#if canChangeRole || canRemove}
-			<MemberRowActions {member} {members} {canChangeRole} {canRemove} {currentUserId} />
+			<MemberRowActions
+				{member}
+				{members}
+				{canChangeRole}
+				{canRemove}
+				{currentUserId}
+				{callerRole}
+			/>
 		{/if}
 	</Card.Content>
 </Card.Root>

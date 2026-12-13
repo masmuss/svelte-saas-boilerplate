@@ -96,6 +96,7 @@
 					<MemberList
 						members={data.members}
 						currentUserId={data.user.id}
+						currentUserRole={data.currentUserRole}
 						canChangeRole={data.canChangeRole}
 						canRemove={data.canRemove}
 					/>

@@ -1,6 +1,8 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
+	canAssignRole,
+	canManageMember,
 	countPendingInvitations,
 	findExistingInvitee,
 	getBulkRemovalBlockReason,
@@ -39,6 +41,7 @@ export const load: PageServerLoad = async (event) => {
 			canInvite: false,
 			canChangeRole: false,
 			canRemove: false,
+			currentUserRole: null,
 			members: [],
 			invitations: [],
 			canResendInvitations: false,
@@ -57,6 +60,7 @@ export const load: PageServerLoad = async (event) => {
 		canInvite: hasPermission(permissions, 'invitation:create'),
 		canChangeRole: hasPermission(permissions, 'member:update'),
 		canRemove: hasPermission(permissions, 'member:delete'),
+		currentUserRole: event.locals.role ?? null,
 		members: members.members.map((member) => toMemberItem(member)),
 		invitations: invitations.map((invitation) => toInvitationItem(invitation)),
 		canResendInvitations: hasPermission(permissions, 'invitation:create'),
@@ -158,6 +162,14 @@ export const actions: Actions = {
 			const target = memberItems.find((member) => member.id === memberId);
 			if (!target) return fail(404, { message: 'Member not found.' });
 
+			const callerRole = event.locals.role ?? '';
+			if (!canManageMember(callerRole, target)) {
+				return fail(403, { message: 'You cannot manage this member.' });
+			}
+			if (!canAssignRole(callerRole, role)) {
+				return fail(403, { message: 'You cannot assign that role.' });
+			}
+
 			const blocked = getRoleChangeBlockReason(target, memberItems, role);
 			if (blocked) return fail(400, { message: blocked });
 
@@ -196,6 +208,10 @@ export const actions: Actions = {
 			const memberItems = members.members.map((member) => toMemberItem(member));
 			const target = memberItems.find((member) => member.id === memberId);
 			if (!target) return fail(404, { message: 'Member not found.' });
+
+			if (!canManageMember(event.locals.role ?? '', target)) {
+				return fail(403, { message: 'You cannot manage this member.' });
+			}
 
 			const blocked = getRemovalBlockReason(target, memberItems, user.id);
 			if (blocked) return fail(400, { message: blocked });
@@ -247,6 +263,12 @@ export const actions: Actions = {
 				.map((id) => memberItems.find((member) => member.id === id))
 				.filter((member): member is MemberItem => member !== undefined);
 			if (targets.length !== memberIds.length) return fail(404, { message: 'Member not found.' });
+
+			const callerRole = event.locals.role ?? '';
+			const unmanageable = targets.find((target) => !canManageMember(callerRole, target));
+			if (unmanageable) {
+				return fail(403, { message: `You cannot manage ${unmanageable.name}.` });
+			}
 
 			const blocked = getBulkRemovalBlockReason(targets, memberItems, user.id);
 			if (blocked) return fail(400, { message: blocked });
