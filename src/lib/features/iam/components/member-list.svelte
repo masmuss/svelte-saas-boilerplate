@@ -163,7 +163,7 @@
 {:else}
 	<div class="hidden md:block">
 		<DataTableCard>
-			<DataTable {table} caption="Organization members" />
+			<DataTable {table} caption="Organization members" selectable />
 			{#snippet pagination()}
 				<DataTablePagination {table} />
 			{/snippet}
