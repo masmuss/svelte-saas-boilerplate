@@ -7,6 +7,7 @@ import type {
 	Updater,
 	ColumnVisibilityState
 } from '@tanstack/svelte-table';
+import { SvelteURL } from 'svelte/reactivity';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -99,7 +100,7 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 	function syncUrl() {
 		if (typeof window === 'undefined') return;
 
-		const url = new URL(window.location.href);
+		const url = new SvelteURL(window.location.href);
 		const params = url.searchParams;
 		const setOrDelete = (key: string, value: string | null) => {
 			if (value === null || value === '') params.delete(key);
