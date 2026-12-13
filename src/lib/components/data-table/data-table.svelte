@@ -23,6 +23,12 @@
 
 	const headerGroups = $derived(table.getHeaderGroups());
 	const rows = $derived(table.getRowModel().rows);
+	const sorting = $derived(table.atoms.sorting.get());
+
+	function sortDirection(columnId: string): false | 'asc' | 'desc' {
+		const entry = sorting.find((item) => item.id === columnId);
+		return entry ? (entry.desc ? 'desc' : 'asc') : false;
+	}
 
 	function ariaSort(sorted: false | 'asc' | 'desc') {
 		if (sorted === 'asc') return 'ascending';
@@ -44,7 +50,7 @@
 					{#each headerGroup.headers as header (header.id)}
 						<Table.Head
 							aria-sort={header.column.getCanSort()
-								? ariaSort(header.column.getIsSorted())
+								? ariaSort(sortDirection(header.column.id))
 								: undefined}
 						>
 							{#if !header.isPlaceholder}
@@ -55,9 +61,9 @@
 										onclick={header.column.getToggleSortingHandler()}
 									>
 										<FlexRender {header} />
-										{#if header.column.getIsSorted() === 'asc'}
+										{#if sortDirection(header.column.id) === 'asc'}
 											<ArrowUpIcon aria-hidden="true" />
-										{:else if header.column.getIsSorted() === 'desc'}
+										{:else if sortDirection(header.column.id) === 'desc'}
 											<ArrowDownIcon aria-hidden="true" />
 										{:else}
 											<CaretUpDownIcon aria-hidden="true" />
