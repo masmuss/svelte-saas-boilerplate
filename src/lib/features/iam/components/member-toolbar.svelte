@@ -1,9 +1,8 @@
 <script lang="ts">
-	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import { ALL_ROLES_FILTER } from '../member-utils.js';
 	import { organizationRoles } from '../schema.js';
+	import TableToolbar from './table-toolbar.svelte';
 
 	let {
 		search,
@@ -18,18 +17,7 @@
 	} = $props();
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-	<InputGroup.Root class="w-full sm:w-72">
-		<InputGroup.Input
-			value={search}
-			oninput={(event) => onSearchChange(event.currentTarget.value)}
-			placeholder="Search members..."
-			aria-label="Search members"
-		/>
-		<InputGroup.Addon>
-			<MagnifyingGlassIcon aria-hidden="true" />
-		</InputGroup.Addon>
-	</InputGroup.Root>
+<TableToolbar {search} {onSearchChange} placeholder="Search members..." ariaLabel="Search members">
 	<Select.Root
 		type="single"
 		value={role}
@@ -50,4 +38,4 @@
 			</Select.Group>
 		</Select.Content>
 	</Select.Root>
-</div>
+</TableToolbar>
