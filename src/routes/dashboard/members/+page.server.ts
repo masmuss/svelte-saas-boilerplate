@@ -3,12 +3,16 @@ import type { Actions, PageServerLoad } from './$types';
 import {
 	countPendingInvitations,
 	findExistingInvitee,
+	getRemovalBlockReason,
+	getRoleChangeBlockReason,
 	inviteMemberSchema,
 	isAtSeatCapacity,
 	organizationRoles
 } from '#lib/features/iam/index.js';
 import { hasPermission } from '#lib/permissions.ts';
 import { auth } from '#lib/server/auth.ts';
+import { getAuthFailure } from '#lib/server/auth/errors.ts';
+import { requireUser } from '#lib/server/auth/guards.ts';
 import { toInvitationItem, toMemberItem } from '#lib/server/auth/members.ts';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
@@ -123,13 +127,25 @@ export const actions: Actions = {
 		}
 
 		try {
+			const members = await auth.api.listMembers({
+				headers: event.request.headers,
+				query: { organizationId }
+			});
+			const memberItems = members.members.map((member) => toMemberItem(member));
+			const target = memberItems.find((member) => member.id === memberId);
+			if (!target) return fail(404, { message: 'Member not found.' });
+
+			const blocked = getRoleChangeBlockReason(target, memberItems, role);
+			if (blocked) return fail(400, { message: blocked });
+
 			await auth.api.updateMemberRole({
 				headers: event.request.headers,
 				body: { memberId, role, organizationId }
 			});
 			return { success: true };
-		} catch {
-			return fail(500, { message: 'Could not update member role.' });
+		} catch (cause) {
+			const failure = getAuthFailure(cause, 'Could not update member role');
+			return fail(failure.status, { message: failure.message });
 		}
 	},
 
@@ -144,13 +160,26 @@ export const actions: Actions = {
 		if (typeof memberId !== 'string' || !memberId) return fail(400, { message: 'Missing member.' });
 
 		try {
+			const user = requireUser(event);
+			const members = await auth.api.listMembers({
+				headers: event.request.headers,
+				query: { organizationId }
+			});
+			const memberItems = members.members.map((member) => toMemberItem(member));
+			const target = memberItems.find((member) => member.id === memberId);
+			if (!target) return fail(404, { message: 'Member not found.' });
+
+			const blocked = getRemovalBlockReason(target, memberItems, user.id);
+			if (blocked) return fail(400, { message: blocked });
+
 			await auth.api.removeMember({
 				headers: event.request.headers,
 				body: { memberIdOrEmail: memberId, organizationId }
 			});
 			return { success: true };
-		} catch {
-			return fail(500, { message: 'Could not remove member.' });
+		} catch (cause) {
+			const failure = getAuthFailure(cause, 'Could not remove member');
+			return fail(failure.status, { message: failure.message });
 		}
 	},
 

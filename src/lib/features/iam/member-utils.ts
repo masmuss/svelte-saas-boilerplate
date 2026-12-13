@@ -37,6 +37,37 @@ export function isLastOwner(member: MemberItem, members: readonly MemberItem[]):
 	return members.filter((candidate) => hasRole(candidate, 'owner')).length <= 1;
 }
 
+/**
+ * Shared by the member row menu and the server action so the UI and the API
+ * enforce the same rule.
+ */
+export function getRoleChangeBlockReason(
+	member: MemberItem,
+	members: readonly MemberItem[],
+	nextRole: string
+): string | null {
+	const roles = splitRoles(member.role);
+	if (roles.length > 1) {
+		return 'This member has multiple roles. Update them from access control settings.';
+	}
+	if (roles.includes(nextRole)) return 'This member already has that role.';
+	if (isLastOwner(member, members) && nextRole !== 'owner') {
+		return 'The last owner cannot be demoted.';
+	}
+	return null;
+}
+
+/** Shared by the member row menu and the server action. */
+export function getRemovalBlockReason(
+	member: MemberItem,
+	members: readonly MemberItem[],
+	currentUserId: string
+): string | null {
+	if (member.userId === currentUserId) return 'You cannot remove yourself.';
+	if (isLastOwner(member, members)) return 'The last owner cannot be removed.';
+	return null;
+}
+
 export function matchesMemberFilters(member: MemberItem, { query, role }: MemberFilter): boolean {
 	const normalizedQuery = query.trim().toLowerCase();
 	const matchesQuery =

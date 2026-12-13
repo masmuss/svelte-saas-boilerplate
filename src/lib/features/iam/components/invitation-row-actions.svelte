@@ -19,6 +19,7 @@
 	}: { invitation: InvitationItem; canResend?: boolean; canCancel?: boolean } = $props();
 
 	let cancelOpen = $state(false);
+	let resendForm = $state<HTMLFormElement>();
 
 	const copyable = $derived(canCopyInvitationLink(invitation.status));
 	const cancellable = $derived(canCancel && canCancelInvitation(invitation.status));
@@ -58,17 +59,9 @@
 				</DropdownMenu.Item>
 			{/if}
 			{#if canResend}
-				<DropdownMenu.Item>
-					{#snippet child({ props })}
-						<form method="POST" action="?/resend" use:enhanceWithToast={'Invitation resent'}>
-							<input type="hidden" name="email" value={invitation.email} />
-							<input type="hidden" name="role" value={invitation.role} />
-							<button {...props} type="submit" class="w-full text-start">
-								<ArrowClockwiseIcon aria-hidden="true" />
-								Resend invitation
-							</button>
-						</form>
-					{/snippet}
+				<DropdownMenu.Item onclick={() => resendForm?.requestSubmit()}>
+					<ArrowClockwiseIcon aria-hidden="true" />
+					Resend invitation
 				</DropdownMenu.Item>
 			{/if}
 			{#if cancellable}
@@ -80,6 +73,17 @@
 			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
+
+	<form
+		bind:this={resendForm}
+		method="POST"
+		action="?/resend"
+		use:enhanceWithToast={'Invitation resent'}
+		class="hidden"
+	>
+		<input type="hidden" name="email" value={invitation.email} />
+		<input type="hidden" name="role" value={invitation.role} />
+	</form>
 
 	{#if cancellable}
 		<ConfirmAction
