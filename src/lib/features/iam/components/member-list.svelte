@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
 	import type { MemberItem } from '#lib/types.ts';
 	import { clampPage, paginate } from '#lib/pagination.js';
 	import { ALL_ROLES_FILTER, MEMBERS_PAGE_SIZE, filterMembers } from '../member-utils.js';
@@ -40,30 +41,48 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<MemberToolbar {search} {role} onSearchChange={updateSearch} onRoleChange={updateRole} />
+	<Card.Root class="py-0">
+		<Card.Content class="p-3 md:p-4">
+			<MemberToolbar {search} {role} onSearchChange={updateSearch} onRoleChange={updateRole} />
+		</Card.Content>
+	</Card.Root>
 
 	{#if filteredMembers.length === 0}
 		<MemberEmptyState hasMembers={members.length > 0} />
 	{:else}
 		<div class="hidden md:block">
-			<MemberTable
-				members={visibleMembers}
-				allMembers={members}
-				{canChangeRole}
-				{canRemove}
-				{currentUserId}
-			/>
+			<Card.Root class="gap-0 py-0">
+				<Card.Content class="p-0">
+					<MemberTable
+						members={visibleMembers}
+						allMembers={members}
+						{canChangeRole}
+						{canRemove}
+						{currentUserId}
+					/>
+				</Card.Content>
+				<Card.Footer class="border-t px-4 py-3">
+					<div class="w-full">
+						<ListPagination
+							itemCount={filteredMembers.length}
+							pageSize={MEMBERS_PAGE_SIZE}
+							page={safePage}
+							onPageChange={(next) => (page = next)}
+						/>
+					</div>
+				</Card.Footer>
+			</Card.Root>
 		</div>
 		<div class="flex flex-col gap-3 md:hidden">
 			{#each visibleMembers as member (member.id)}
 				<MemberCard {member} {members} {canChangeRole} {canRemove} {currentUserId} />
 			{/each}
+			<ListPagination
+				itemCount={filteredMembers.length}
+				pageSize={MEMBERS_PAGE_SIZE}
+				page={safePage}
+				onPageChange={(next) => (page = next)}
+			/>
 		</div>
-		<ListPagination
-			itemCount={filteredMembers.length}
-			pageSize={MEMBERS_PAGE_SIZE}
-			page={safePage}
-			onPageChange={(next) => (page = next)}
-		/>
 	{/if}
 </div>
