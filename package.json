@@ -74,6 +74,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"@tanstack/svelte-table": "^9.3.2",
 		"mode-watcher": "^1.1.0"
 	}
 }

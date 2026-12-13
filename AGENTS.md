@@ -89,6 +89,7 @@ Hot shared components may import a sibling feature file directly instead of its 
 ## Writing UI
 
 - Prefer existing shadcn-svelte primitives. Add new ones with `bunx --bun shadcn-svelte@latest add <name>`.
+- Shared data tables live in `src/lib/components/data-table/`. Start from `dataTableFeatures` and the `DataTable*` components instead of hand-rolling table state; add TanStack features once in `features.ts` so every table gets the same behavior.
 - Use semantic tokens: `bg-primary`, `text-muted-foreground`, `bg-muted`. Raw color utilities are for theme definitions in `src/routes/layout.css`, not components.
 - Use `cn()` for conditional classes, `gap-*` instead of `space-y-*`, and `size-*` when width and height match.
 - Icons come from `phosphor-svelte/lib/<Icon>` subpaths, not the root barrel. Inside a `Button`, use `data-icon="inline-start"` or `inline-end` and no sizing class.
