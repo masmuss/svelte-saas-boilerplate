@@ -1,6 +1,8 @@
-import { fail } from '@sveltejs/kit';
+import { fail, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
+	canAssignRole,
+	canManageMember,
 	countPendingInvitations,
 	findExistingInvitee,
 	getBulkRemovalBlockReason,
@@ -15,11 +17,19 @@ import { auth } from '#lib/server/auth.ts';
 import { getAuthFailure } from '#lib/server/auth/errors.ts';
 import { requireUser } from '#lib/server/auth/guards.ts';
 import { toInvitationItem, toMemberItem } from '#lib/server/auth/members.ts';
+import { consumeRateLimit, rateLimitKey } from '#lib/server/security/rate-limit.ts';
 import type { MemberItem } from '#lib/types.ts';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 
 const BULK_REMOVE_LIMIT = 20;
+const ACTION_WINDOW_MS = 60_000;
+const INVITE_LIMIT = 10;
+const MUTATION_LIMIT = 20;
+
+function takeActionLimit(event: RequestEvent, action: string, max: number) {
+	return consumeRateLimit(rateLimitKey(event, action), max, ACTION_WINDOW_MS);
+}
 
 export const load: PageServerLoad = async (event) => {
 	const organizationId = event.locals.organizationId;
@@ -31,6 +41,7 @@ export const load: PageServerLoad = async (event) => {
 			canInvite: false,
 			canChangeRole: false,
 			canRemove: false,
+			currentUserRole: null,
 			members: [],
 			invitations: [],
 			canResendInvitations: false,
@@ -49,6 +60,7 @@ export const load: PageServerLoad = async (event) => {
 		canInvite: hasPermission(permissions, 'invitation:create'),
 		canChangeRole: hasPermission(permissions, 'member:update'),
 		canRemove: hasPermission(permissions, 'member:delete'),
+		currentUserRole: event.locals.role ?? null,
 		members: members.members.map((member) => toMemberItem(member)),
 		invitations: invitations.map((invitation) => toInvitationItem(invitation)),
 		canResendInvitations: hasPermission(permissions, 'invitation:create'),
@@ -64,6 +76,12 @@ export const actions: Actions = {
 		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'invitation:create')) {
 			form.message = 'You cannot invite members to this organization.';
 			return fail(403, { form });
+		}
+
+		const limit = await takeActionLimit(event, 'member-invite', INVITE_LIMIT);
+		if (!limit.allowed) {
+			form.message = `Too many invitations. Try again in ${limit.retryAfter}s.`;
+			return fail(429, { form });
 		}
 
 		if (!form.valid) return fail(400, { form });
@@ -121,6 +139,11 @@ export const actions: Actions = {
 			return fail(403, { message: 'You cannot change member roles.' });
 		}
 
+		const limit = await takeActionLimit(event, 'member-role', MUTATION_LIMIT);
+		if (!limit.allowed) {
+			return fail(429, { message: `Too many requests. Try again in ${limit.retryAfter}s.` });
+		}
+
 		const formData = await event.request.formData();
 		const memberId = formData.get('memberId');
 		const role = formData.get('role');
@@ -138,6 +161,14 @@ export const actions: Actions = {
 			const memberItems = members.members.map((member) => toMemberItem(member));
 			const target = memberItems.find((member) => member.id === memberId);
 			if (!target) return fail(404, { message: 'Member not found.' });
+
+			const callerRole = event.locals.role ?? '';
+			if (!canManageMember(callerRole, target)) {
+				return fail(403, { message: 'You cannot manage this member.' });
+			}
+			if (!canAssignRole(callerRole, role)) {
+				return fail(403, { message: 'You cannot assign that role.' });
+			}
 
 			const blocked = getRoleChangeBlockReason(target, memberItems, role);
 			if (blocked) return fail(400, { message: blocked });
@@ -159,6 +190,11 @@ export const actions: Actions = {
 			return fail(403, { message: 'You cannot remove members.' });
 		}
 
+		const limit = await takeActionLimit(event, 'member-remove', MUTATION_LIMIT);
+		if (!limit.allowed) {
+			return fail(429, { message: `Too many requests. Try again in ${limit.retryAfter}s.` });
+		}
+
 		const formData = await event.request.formData();
 		const memberId = formData.get('memberId');
 		if (typeof memberId !== 'string' || !memberId) return fail(400, { message: 'Missing member.' });
@@ -172,6 +208,10 @@ export const actions: Actions = {
 			const memberItems = members.members.map((member) => toMemberItem(member));
 			const target = memberItems.find((member) => member.id === memberId);
 			if (!target) return fail(404, { message: 'Member not found.' });
+
+			if (!canManageMember(event.locals.role ?? '', target)) {
+				return fail(403, { message: 'You cannot manage this member.' });
+			}
 
 			const blocked = getRemovalBlockReason(target, memberItems, user.id);
 			if (blocked) return fail(400, { message: blocked });
@@ -191,6 +231,11 @@ export const actions: Actions = {
 		const organizationId = event.locals.organizationId;
 		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'member:delete')) {
 			return fail(403, { message: 'You cannot remove members.' });
+		}
+
+		const limit = await takeActionLimit(event, 'member-remove-many', MUTATION_LIMIT);
+		if (!limit.allowed) {
+			return fail(429, { message: `Too many requests. Try again in ${limit.retryAfter}s.` });
 		}
 
 		const formData = await event.request.formData();
@@ -219,6 +264,12 @@ export const actions: Actions = {
 				.filter((member): member is MemberItem => member !== undefined);
 			if (targets.length !== memberIds.length) return fail(404, { message: 'Member not found.' });
 
+			const callerRole = event.locals.role ?? '';
+			const unmanageable = targets.find((target) => !canManageMember(callerRole, target));
+			if (unmanageable) {
+				return fail(403, { message: `You cannot manage ${unmanageable.name}.` });
+			}
+
 			const blocked = getBulkRemovalBlockReason(targets, memberItems, user.id);
 			if (blocked) return fail(400, { message: blocked });
 
@@ -242,6 +293,11 @@ export const actions: Actions = {
 		const organizationId = event.locals.organizationId;
 		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'invitation:create')) {
 			return fail(403, { message: 'You cannot resend invitations.' });
+		}
+
+		const limit = await takeActionLimit(event, 'invitation-resend', INVITE_LIMIT);
+		if (!limit.allowed) {
+			return fail(429, { message: `Too many requests. Try again in ${limit.retryAfter}s.` });
 		}
 
 		const formData = await event.request.formData();
@@ -271,6 +327,11 @@ export const actions: Actions = {
 	cancel: async (event) => {
 		if (!hasPermission(event.locals.permissions ?? {}, 'invitation:cancel')) {
 			return fail(403, { message: 'You cannot cancel invitations.' });
+		}
+
+		const limit = await takeActionLimit(event, 'invitation-cancel', MUTATION_LIMIT);
+		if (!limit.allowed) {
+			return fail(429, { message: `Too many requests. Try again in ${limit.retryAfter}s.` });
 		}
 
 		const formData = await event.request.formData();

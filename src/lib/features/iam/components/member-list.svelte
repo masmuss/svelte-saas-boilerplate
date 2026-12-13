@@ -33,13 +33,17 @@
 		members,
 		canChangeRole = false,
 		canRemove = false,
-		currentUserId
+		currentUserId,
+		currentUserRole
 	}: {
 		members: MemberItem[];
 		canChangeRole?: boolean;
 		canRemove?: boolean;
 		currentUserId: string;
+		currentUserRole: string | null;
 	} = $props();
+
+	const callerRole = $derived(currentUserRole ?? '');
 
 	const urlState = createTableUrlState('members');
 
@@ -137,7 +141,7 @@
 
 {#snippet actionsCell(member: MemberItem)}
 	<div class="flex justify-end">
-		<MemberRowActions {member} {members} {canChangeRole} {canRemove} {currentUserId} />
+		<MemberRowActions {member} {members} {canChangeRole} {canRemove} {currentUserId} {callerRole} />
 	</div>
 {/snippet}
 
@@ -208,7 +212,14 @@
 	</div>
 	<div class="flex flex-col gap-3 md:hidden">
 		{#each rows as row (row.id)}
-			<MemberCard member={row.original} {members} {canChangeRole} {canRemove} {currentUserId} />
+			<MemberCard
+				member={row.original}
+				{members}
+				{canChangeRole}
+				{canRemove}
+				{currentUserId}
+				{callerRole}
+			/>
 		{/each}
 		<DataTablePagination {table} />
 	</div>

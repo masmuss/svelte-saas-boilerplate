@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MemberItem } from '#lib/types.ts';
 import {
 	ALL_ROLES_FILTER,
+	canAssignRole,
+	canManageMember,
 	filterMembers,
 	getBulkRemovalBlockReason,
 	getInitials,
 	getRemovalBlockReason,
 	getRoleChangeBlockReason,
+	getRoleRank,
 	hasRole,
 	isLastOwner,
 	matchesMemberFilters,
@@ -84,5 +87,29 @@ describe('member utilities', () => {
 		expect(getBulkRemovalBlockReason([member, admin], [member, admin], 'user-2')).toBe(
 			'Seed User: The last owner cannot be removed.'
 		);
+	});
+
+	it('ranks roles and restricts management by rank', () => {
+		expect(getRoleRank('owner')).toBe(4);
+		expect(getRoleRank('member,admin')).toBe(3);
+		expect(getRoleRank('')).toBe(0);
+
+		const owner = member;
+		const admin = { ...member, id: 'member-2', userId: 'user-2', role: 'admin' };
+		const plain = { ...member, id: 'member-3', userId: 'user-3', role: 'member' };
+
+		expect(canManageMember('owner', owner)).toBe(true);
+		expect(canManageMember('admin', owner)).toBe(false);
+		expect(canManageMember('admin', admin)).toBe(true);
+		expect(canManageMember('admin', plain)).toBe(true);
+		expect(canManageMember('member', plain)).toBe(false);
+	});
+
+	it('restricts role assignment by caller rank', () => {
+		expect(canAssignRole('owner', 'owner')).toBe(true);
+		expect(canAssignRole('admin', 'owner')).toBe(false);
+		expect(canAssignRole('admin', 'admin')).toBe(true);
+		expect(canAssignRole('admin', 'member')).toBe(true);
+		expect(canAssignRole('member', 'member')).toBe(false);
 	});
 });
