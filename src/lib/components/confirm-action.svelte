@@ -14,7 +14,8 @@
 		variant = 'destructive',
 		toastMessage,
 		open = $bindable(false),
-		trigger = true
+		trigger = true,
+		onSuccess
 	}: {
 		title: string;
 		description: string;
@@ -27,6 +28,8 @@
 		/** Bind to open the dialog without rendering a trigger button. */
 		open?: boolean;
 		trigger?: boolean;
+		/** Runs after a successful action and refresh. */
+		onSuccess?: () => void;
 	} = $props();
 </script>
 
@@ -48,7 +51,10 @@
 			<form
 				method="POST"
 				{action}
-				use:enhanceWithToast={toastMessage ?? `${confirmLabel} completed`}
+				use:enhanceWithToast={{
+					message: toastMessage ?? `${confirmLabel} completed`,
+					onSuccess
+				}}
 			>
 				{@render fields?.()}
 				<AlertDialog.Action type="submit" {variant}>{confirmLabel}</AlertDialog.Action>
