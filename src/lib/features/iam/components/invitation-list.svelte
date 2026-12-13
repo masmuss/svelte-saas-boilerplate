@@ -9,6 +9,7 @@
 		DataTableEmpty,
 		DataTablePagination,
 		DataTableToolbar,
+		createTableUrlState,
 		dataTableFeatures,
 		type DataTableColumnDef
 	} from '#lib/components/data-table/index.js';
@@ -33,9 +34,8 @@
 		canCancel?: boolean;
 	} = $props();
 
-	let status = $state(ALL_INVITATION_STATUS_FILTER);
-
 	const statusOptions = $derived(getInvitationStatusOptions(invitations));
+	const urlState = createTableUrlState('invitations');
 
 	const columns: DataTableColumnDef<InvitationItem>[] = [
 		{
@@ -76,15 +76,18 @@
 		get data() {
 			return invitations;
 		},
-		initialState: {
-			pagination: { pageIndex: 0, pageSize: 10 }
-		}
+		...urlState.tableOptions
 	});
 
 	const rows = $derived(table.getRowModel().rows);
+	const statusFilter = $derived(
+		String(
+			table.atoms.columnFilters.get().find((filter) => filter.id === 'status')?.value ??
+				ALL_INVITATION_STATUS_FILTER
+		)
+	);
 
 	function updateStatus(value: string) {
-		status = value;
 		table
 			.getColumn('status')
 			?.setFilterValue(value === ALL_INVITATION_STATUS_FILTER ? undefined : value);
@@ -142,7 +145,7 @@
 		<DataTableToolbar {table} placeholder="Search invitations..." ariaLabel="Search invitations">
 			<Select.Root
 				type="single"
-				value={status}
+				value={statusFilter}
 				onValueChange={(value) => {
 					if (value) updateStatus(value);
 				}}

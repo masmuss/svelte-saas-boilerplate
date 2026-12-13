@@ -47,7 +47,7 @@
 
 	function handleTabChange(value: string) {
 		activeTab = tabFromUrl(value);
-		const url = new URL(page.url.href);
+		const url = new URL(window.location.href);
 		url.searchParams.set('tab', activeTab);
 		history.replaceState(history.state, '', url);
 	}

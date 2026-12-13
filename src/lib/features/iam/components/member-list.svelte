@@ -10,6 +10,7 @@
 		DataTableEmpty,
 		DataTablePagination,
 		DataTableToolbar,
+		createTableUrlState,
 		dataTableFeatures,
 		type DataTableColumnDef
 	} from '#lib/components/data-table/index.js';
@@ -32,7 +33,7 @@
 		currentUserId: string;
 	} = $props();
 
-	let role = $state(ALL_ROLES_FILTER);
+	const urlState = createTableUrlState('members');
 
 	const columns: DataTableColumnDef<MemberItem>[] = [
 		{
@@ -72,15 +73,18 @@
 		get data() {
 			return members;
 		},
-		initialState: {
-			pagination: { pageIndex: 0, pageSize: 10 }
-		}
+		...urlState.tableOptions
 	});
 
 	const rows = $derived(table.getRowModel().rows);
+	const roleFilter = $derived(
+		String(
+			table.atoms.columnFilters.get().find((filter) => filter.id === 'role')?.value ??
+				ALL_ROLES_FILTER
+		)
+	);
 
 	function updateRole(value: string) {
-		role = value;
 		table.getColumn('role')?.setFilterValue(value === ALL_ROLES_FILTER ? undefined : value);
 	}
 </script>
@@ -124,7 +128,7 @@
 <DataTableToolbar {table} placeholder="Search members..." ariaLabel="Search members">
 	<Select.Root
 		type="single"
-		value={role}
+		value={roleFilter}
 		onValueChange={(value) => {
 			if (value) updateRole(value);
 		}}
