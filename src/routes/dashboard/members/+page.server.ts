@@ -21,7 +21,8 @@ export const load: PageServerLoad = async (event) => {
 		return {
 			allowed: false,
 			canInvite: false,
-			canManage: false,
+			canChangeRole: false,
+			canRemove: false,
 			members: [],
 			invitations: [],
 			canResendInvitations: false,
@@ -38,8 +39,8 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		allowed: true,
 		canInvite: hasPermission(permissions, 'invitation:create'),
-		canManage:
-			hasPermission(permissions, 'member:update') && hasPermission(permissions, 'member:delete'),
+		canChangeRole: hasPermission(permissions, 'member:update'),
+		canRemove: hasPermission(permissions, 'member:delete'),
 		members: members.members.map((member) => toMemberItem(member)),
 		invitations: invitations.map((invitation) => toInvitationItem(invitation)),
 		canResendInvitations: hasPermission(permissions, 'invitation:create'),

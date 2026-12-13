@@ -4,21 +4,37 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import type { MemberItem } from '#lib/types.ts';
 	import { formatShortDate } from '#lib/format.js';
-	import { getInitials } from '../member-utils.js';
+	import { getInitials, splitRoles } from '../member-utils.js';
 	import MemberRowActions from './member-row-actions.svelte';
 
-	let { members, canManage = false }: { members: MemberItem[]; canManage?: boolean } = $props();
+	let {
+		members,
+		allMembers,
+		canChangeRole = false,
+		canRemove = false,
+		currentUserId
+	}: {
+		members: MemberItem[];
+		/** Full member list, used to protect the last owner. */
+		allMembers: MemberItem[];
+		canChangeRole?: boolean;
+		canRemove?: boolean;
+		currentUserId: string;
+	} = $props();
+
+	const hasActions = $derived(canChangeRole || canRemove);
 </script>
 
-<Table.Root class="min-w-[760px]">
+<Table.Root class="min-w-[640px]">
 	<Table.Caption class="sr-only">Organization members</Table.Caption>
 	<Table.Header>
 		<Table.Row>
 			<Table.Head>Member</Table.Head>
 			<Table.Head>Role</Table.Head>
-			<Table.Head>Status</Table.Head>
 			<Table.Head>Joined</Table.Head>
-			<Table.Head class="text-end">Actions</Table.Head>
+			{#if hasActions}
+				<Table.Head class="text-end">Actions</Table.Head>
+			{/if}
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
@@ -33,23 +49,39 @@
 							</Avatar.Fallback>
 						</Avatar.Root>
 						<div class="min-w-0">
-							<div class="truncate font-medium">{member.name}</div>
+							<div class="flex min-w-0 items-center gap-2">
+								<span class="truncate font-medium">{member.name}</span>
+								{#if member.userId === currentUserId}
+									<Badge variant="secondary" class="shrink-0">You</Badge>
+								{/if}
+							</div>
 							<div class="truncate text-xs text-muted-foreground">{member.email}</div>
 						</div>
 					</div>
 				</Table.Cell>
-				<Table.Cell><Badge variant="outline">{member.role}</Badge></Table.Cell>
-				<Table.Cell><Badge variant="secondary">Active</Badge></Table.Cell>
+				<Table.Cell>
+					<div class="flex flex-wrap gap-1">
+						{#each splitRoles(member.role) as role (role)}
+							<Badge variant={role === 'owner' ? 'default' : 'outline'} class="capitalize">
+								{role}
+							</Badge>
+						{/each}
+					</div>
+				</Table.Cell>
 				<Table.Cell class="whitespace-nowrap text-muted-foreground">
 					{formatShortDate(member.joinedAt)}
 				</Table.Cell>
-				<Table.Cell class="text-end">
-					{#if canManage}
-						<MemberRowActions {member} />
-					{:else}
-						<span class="text-muted-foreground">View only</span>
-					{/if}
-				</Table.Cell>
+				{#if hasActions}
+					<Table.Cell class="text-end">
+						<MemberRowActions
+							{member}
+							members={allMembers}
+							{canChangeRole}
+							{canRemove}
+							{currentUserId}
+						/>
+					</Table.Cell>
+				{/if}
 			</Table.Row>
 		{/each}
 	</Table.Body>
