@@ -68,6 +68,19 @@ export function getRemovalBlockReason(
 	return null;
 }
 
+/** Returns the first blocked target as "<name>: <reason>", or null when all can go. */
+export function getBulkRemovalBlockReason(
+	targets: readonly MemberItem[],
+	members: readonly MemberItem[],
+	currentUserId: string
+): string | null {
+	for (const target of targets) {
+		const reason = getRemovalBlockReason(target, members, currentUserId);
+		if (reason) return `${target.name}: ${reason}`;
+	}
+	return null;
+}
+
 export function matchesMemberFilters(member: MemberItem, { query, role }: MemberFilter): boolean {
 	const normalizedQuery = query.trim().toLowerCase();
 	const matchesQuery =

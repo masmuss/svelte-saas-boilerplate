@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import {
 	countPendingInvitations,
 	findExistingInvitee,
+	getBulkRemovalBlockReason,
 	getRemovalBlockReason,
 	getRoleChangeBlockReason,
 	inviteMemberSchema,
@@ -14,8 +15,11 @@ import { auth } from '#lib/server/auth.ts';
 import { getAuthFailure } from '#lib/server/auth/errors.ts';
 import { requireUser } from '#lib/server/auth/guards.ts';
 import { toInvitationItem, toMemberItem } from '#lib/server/auth/members.ts';
+import type { MemberItem } from '#lib/types.ts';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
+
+const BULK_REMOVE_LIMIT = 20;
 
 export const load: PageServerLoad = async (event) => {
 	const organizationId = event.locals.organizationId;
@@ -180,6 +184,57 @@ export const actions: Actions = {
 		} catch (cause) {
 			const failure = getAuthFailure(cause, 'Could not remove member');
 			return fail(failure.status, { message: failure.message });
+		}
+	},
+
+	removeMany: async (event) => {
+		const organizationId = event.locals.organizationId;
+		if (!organizationId || !hasPermission(event.locals.permissions ?? {}, 'member:delete')) {
+			return fail(403, { message: 'You cannot remove members.' });
+		}
+
+		const formData = await event.request.formData();
+		const memberIds = [
+			...new Set(
+				formData
+					.getAll('memberIds')
+					.filter((value): value is string => typeof value === 'string' && value.length > 0)
+			)
+		];
+		if (memberIds.length === 0) return fail(400, { message: 'Select at least one member.' });
+		if (memberIds.length > BULK_REMOVE_LIMIT) {
+			return fail(400, { message: `Remove at most ${BULK_REMOVE_LIMIT} members at once.` });
+		}
+
+		let removed = 0;
+		try {
+			const user = requireUser(event);
+			const members = await auth.api.listMembers({
+				headers: event.request.headers,
+				query: { organizationId }
+			});
+			const memberItems = members.members.map((member) => toMemberItem(member));
+			const targets = memberIds
+				.map((id) => memberItems.find((member) => member.id === id))
+				.filter((member): member is MemberItem => member !== undefined);
+			if (targets.length !== memberIds.length) return fail(404, { message: 'Member not found.' });
+
+			const blocked = getBulkRemovalBlockReason(targets, memberItems, user.id);
+			if (blocked) return fail(400, { message: blocked });
+
+			for (const target of targets) {
+				await auth.api.removeMember({
+					headers: event.request.headers,
+					body: { memberIdOrEmail: target.id, organizationId }
+				});
+				removed += 1;
+			}
+			return { success: true, removed };
+		} catch (cause) {
+			const failure = getAuthFailure(cause, 'Could not remove members');
+			return fail(failure.status, {
+				message: removed > 0 ? `${failure.message} (${removed} removed)` : failure.message
+			});
 		}
 	},
 

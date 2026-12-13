@@ -3,6 +3,7 @@ import type { MemberItem } from '#lib/types.ts';
 import {
 	ALL_ROLES_FILTER,
 	filterMembers,
+	getBulkRemovalBlockReason,
 	getInitials,
 	getRemovalBlockReason,
 	getRoleChangeBlockReason,
@@ -75,5 +76,13 @@ describe('member utilities', () => {
 
 		const admin = { ...member, id: 'member-2', userId: 'user-2', role: 'admin' };
 		expect(getRemovalBlockReason(admin, [member, admin], 'user-1')).toBeNull();
+	});
+
+	it('reports the first blocked member in a bulk removal', () => {
+		const admin = { ...member, id: 'member-2', userId: 'user-2', role: 'admin' };
+		expect(getBulkRemovalBlockReason([admin], [member, admin], 'user-1')).toBeNull();
+		expect(getBulkRemovalBlockReason([member, admin], [member, admin], 'user-2')).toBe(
+			'Seed User: The last owner cannot be removed.'
+		);
 	});
 });

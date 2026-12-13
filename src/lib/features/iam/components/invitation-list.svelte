@@ -65,6 +65,7 @@
 			header: '',
 			enableSorting: false,
 			enableGlobalFilter: false,
+			enableHiding: false,
 			cell: ({ row }) => renderSnippet(actionsCell, row.original)
 		}
 	];

@@ -27,6 +27,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// Oxlint owns plain TypeScript. ESLint only exists here for Svelte rules,
+		// so editors should not try to parse .ts files with it.
+		ignores: ['**/*.ts']
+	},
+	{
 		files: ['**/*.svelte'],
 		languageOptions: {
 			parserOptions: {

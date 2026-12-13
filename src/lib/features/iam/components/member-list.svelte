@@ -3,7 +3,10 @@
 	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
+	import ConfirmAction from '#lib/components/confirm-action.svelte';
 	import {
 		DataTable,
 		DataTableCard,
@@ -16,7 +19,12 @@
 	} from '#lib/components/data-table/index.js';
 	import { formatShortDate } from '#lib/format.js';
 	import type { MemberItem } from '#lib/types.ts';
-	import { ALL_ROLES_FILTER, getInitials, splitRoles } from '../member-utils.js';
+	import {
+		ALL_ROLES_FILTER,
+		getBulkRemovalBlockReason,
+		getInitials,
+		splitRoles
+	} from '../member-utils.js';
 	import { organizationRoles } from '../schema.js';
 	import MemberCard from './member-card.svelte';
 	import MemberRowActions from './member-row-actions.svelte';
@@ -62,6 +70,7 @@
 			header: '',
 			enableSorting: false,
 			enableGlobalFilter: false,
+			enableHiding: false,
 			cell: ({ row }) => renderSnippet(actionsCell, row.original)
 		}
 	];
@@ -70,6 +79,7 @@
 		features: dataTableFeatures,
 		columns,
 		globalFilterFn: 'includesString',
+		getRowId: (row) => row.id,
 		get data() {
 			return members;
 		},
@@ -77,6 +87,12 @@
 	});
 
 	const rows = $derived(table.getRowModel().rows);
+	const rowSelection = $derived(table.atoms.rowSelection.get());
+	const selectedMembers = $derived(members.filter((member) => rowSelection[member.id]));
+	const bulkBlockedReason = $derived(
+		getBulkRemovalBlockReason(selectedMembers, members, currentUserId)
+	);
+	let bulkRemoveOpen = $state(false);
 	const roleFilter = $derived(
 		String(
 			table.atoms.columnFilters.get().find((filter) => filter.id === 'role')?.value ??
@@ -148,6 +164,28 @@
 	</Select.Root>
 </DataTableToolbar>
 
+{#if selectedMembers.length > 0}
+	<Card.Root class="py-2">
+		<Card.Content class="flex flex-wrap items-center justify-between gap-3">
+			<span class="text-sm font-medium">{selectedMembers.length} selected</span>
+			<div class="flex flex-wrap items-center gap-2">
+				{#if bulkBlockedReason}
+					<span class="text-xs text-muted-foreground">{bulkBlockedReason}</span>
+				{/if}
+				<Button variant="ghost" size="sm" onclick={() => table.resetRowSelection()}>Clear</Button>
+				<Button
+					variant="destructive"
+					size="sm"
+					disabled={bulkBlockedReason !== null}
+					onclick={() => (bulkRemoveOpen = true)}
+				>
+					Remove selected
+				</Button>
+			</div>
+		</Card.Content>
+	</Card.Root>
+{/if}
+
 {#if rows.length === 0}
 	<DataTableEmpty
 		title={members.length > 0 ? 'No matching members' : 'No members yet'}
@@ -162,7 +200,7 @@
 {:else}
 	<div class="hidden md:block">
 		<DataTableCard>
-			<DataTable {table} caption="Organization members" />
+			<DataTable {table} caption="Organization members" selectable />
 			{#snippet pagination()}
 				<DataTablePagination {table} />
 			{/snippet}
@@ -175,3 +213,20 @@
 		<DataTablePagination {table} />
 	</div>
 {/if}
+
+<ConfirmAction
+	bind:open={bulkRemoveOpen}
+	trigger={false}
+	title="Remove selected members?"
+	description={`${selectedMembers.length} members will lose access to this organization.`}
+	confirmLabel="Remove"
+	action="?/removeMany"
+	toastMessage="Members removed"
+	onSuccess={() => table.resetRowSelection()}
+>
+	{#snippet fields()}
+		{#each selectedMembers as member (member.id)}
+			<input type="hidden" name="memberIds" value={member.id} />
+		{/each}
+	{/snippet}
+</ConfirmAction>

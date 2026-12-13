@@ -4,8 +4,10 @@ import type {
 	ColumnFiltersState,
 	PaginationState,
 	SortingState,
-	Updater
+	Updater,
+	ColumnVisibilityState
 } from '@tanstack/svelte-table';
+import { SvelteURL } from 'svelte/reactivity';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -45,6 +47,24 @@ interface SearchParams {
 	get(name: string): string | null;
 }
 
+function parseColumnVisibility(value: string | null): ColumnVisibilityState {
+	if (!value) return {};
+	return Object.fromEntries(
+		value
+			.split(',')
+			.map((id) => id.trim())
+			.filter(Boolean)
+			.map((id) => [id, false])
+	);
+}
+
+function serializeColumnVisibility(visibility: ColumnVisibilityState): string | null {
+	const hidden = Object.entries(visibility)
+		.filter(([, visible]) => !visible)
+		.map(([id]) => id);
+	return hidden.length > 0 ? hidden.join(',') : null;
+}
+
 function parsePagination(
 	params: SearchParams,
 	prefix: string,
@@ -73,11 +93,14 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 		parseColumnFilters(initialParams.get(`${prefix}.filter`))
 	);
 	let pagination = $state<PaginationState>(parsePagination(initialParams, prefix, defaultPageSize));
+	let columnVisibility = $state<ColumnVisibilityState>(
+		parseColumnVisibility(initialParams.get(`${prefix}.hide`))
+	);
 
 	function syncUrl() {
 		if (typeof window === 'undefined') return;
 
-		const url = new URL(window.location.href);
+		const url = new SvelteURL(window.location.href);
 		const params = url.searchParams;
 		const setOrDelete = (key: string, value: string | null) => {
 			if (value === null || value === '') params.delete(key);
@@ -98,6 +121,7 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 			`${prefix}.size`,
 			pagination.pageSize === defaultPageSize ? null : String(pagination.pageSize)
 		);
+		setOrDelete(`${prefix}.hide`, serializeColumnVisibility(columnVisibility));
 
 		history.replaceState(history.state, '', url);
 	}
@@ -109,6 +133,7 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 			sorting = parseSorting(params.get(`${prefix}.sort`));
 			columnFilters = parseColumnFilters(params.get(`${prefix}.filter`));
 			pagination = parsePagination(params, prefix, defaultPageSize);
+			columnVisibility = parseColumnVisibility(params.get(`${prefix}.hide`));
 		};
 
 		window.addEventListener('popstate', restoreFromLocation);
@@ -129,6 +154,9 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 			},
 			get pagination() {
 				return pagination;
+			},
+			get columnVisibility() {
+				return columnVisibility;
 			}
 		},
 		onGlobalFilterChange: (updater: Updater<string>) => {
@@ -145,6 +173,10 @@ export function createTableUrlState(prefix: string, defaultPageSize = DEFAULT_PA
 		},
 		onPaginationChange: (updater: Updater<PaginationState>) => {
 			pagination = resolveUpdater(updater, pagination);
+			syncUrl();
+		},
+		onColumnVisibilityChange: (updater: Updater<ColumnVisibilityState>) => {
+			columnVisibility = resolveUpdater(updater, columnVisibility);
 			syncUrl();
 		}
 	};
