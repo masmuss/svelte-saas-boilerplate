@@ -1,8 +1,7 @@
 <script lang="ts">
-	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import { ALL_INVITATION_STATUS_FILTER, getInvitationStatusLabel } from '../invitation-utils.js';
+	import TableToolbar from './table-toolbar.svelte';
 
 	let {
 		search,
@@ -19,18 +18,12 @@
 	} = $props();
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-	<InputGroup.Root class="w-full sm:w-72">
-		<InputGroup.Input
-			value={search}
-			oninput={(event) => onSearchChange(event.currentTarget.value)}
-			placeholder="Search invitations..."
-			aria-label="Search invitations"
-		/>
-		<InputGroup.Addon>
-			<MagnifyingGlassIcon aria-hidden="true" />
-		</InputGroup.Addon>
-	</InputGroup.Root>
+<TableToolbar
+	{search}
+	{onSearchChange}
+	placeholder="Search invitations..."
+	ariaLabel="Search invitations"
+>
 	<Select.Root
 		type="single"
 		value={status}
@@ -53,4 +46,4 @@
 			</Select.Group>
 		</Select.Content>
 	</Select.Root>
-</div>
+</TableToolbar>
