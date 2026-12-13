@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { MemberItem } from '#lib/types.ts';
 import {
 	ALL_ROLES_FILTER,
-	clampPage,
 	filterMembers,
 	getInitials,
 	hasRole,
@@ -49,12 +48,5 @@ describe('member utilities', () => {
 		expect(isLastOwner(member, [member])).toBe(true);
 		expect(isLastOwner(member, [member, { ...member, id: 'member-2' }])).toBe(false);
 		expect(isLastOwner({ ...member, role: 'admin' }, [member])).toBe(false);
-	});
-
-	it('clamps pages to the available range', () => {
-		expect(clampPage(3, 10, 10)).toBe(1);
-		expect(clampPage(0, 25, 10)).toBe(1);
-		expect(clampPage(3, 25, 10)).toBe(3);
-		expect(clampPage(5, 0, 10)).toBe(1);
 	});
 });

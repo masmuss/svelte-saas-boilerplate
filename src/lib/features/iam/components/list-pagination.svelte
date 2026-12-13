@@ -1,7 +1,6 @@
 <script lang="ts">
 	import * as Pagination from '#lib/components/ui/pagination/index.js';
-	import { getPageRange } from '#lib/pagination.js';
-	import { clampPage } from '../member-utils.js';
+	import { clampPage, getPageRange } from '#lib/pagination.js';
 
 	let {
 		itemCount,

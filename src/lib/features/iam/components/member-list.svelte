@@ -1,15 +1,10 @@
 <script lang="ts">
 	import type { MemberItem } from '#lib/types.ts';
-	import { paginate } from '#lib/pagination.js';
-	import {
-		ALL_ROLES_FILTER,
-		MEMBERS_PAGE_SIZE,
-		clampPage,
-		filterMembers
-	} from '../member-utils.js';
+	import { clampPage, paginate } from '#lib/pagination.js';
+	import { ALL_ROLES_FILTER, MEMBERS_PAGE_SIZE, filterMembers } from '../member-utils.js';
 	import MemberCard from './member-card.svelte';
 	import MemberEmptyState from './member-empty-state.svelte';
-	import MemberPagination from './member-pagination.svelte';
+	import ListPagination from './list-pagination.svelte';
 	import MemberTable from './member-table.svelte';
 	import MemberToolbar from './member-toolbar.svelte';
 
@@ -64,7 +59,7 @@
 				<MemberCard {member} {members} {canChangeRole} {canRemove} {currentUserId} />
 			{/each}
 		</div>
-		<MemberPagination
+		<ListPagination
 			itemCount={filteredMembers.length}
 			pageSize={MEMBERS_PAGE_SIZE}
 			page={safePage}

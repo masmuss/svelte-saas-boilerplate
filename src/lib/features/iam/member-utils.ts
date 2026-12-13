@@ -37,11 +37,6 @@ export function isLastOwner(member: MemberItem, members: readonly MemberItem[]):
 	return members.filter((candidate) => hasRole(candidate, 'owner')).length <= 1;
 }
 
-export function clampPage(page: number, itemCount: number, pageSize: number): number {
-	const lastPage = Math.max(1, Math.ceil(itemCount / pageSize));
-	return Math.min(Math.max(1, Math.floor(page)), lastPage);
-}
-
 export function matchesMemberFilters(member: MemberItem, { query, role }: MemberFilter): boolean {
 	const normalizedQuery = query.trim().toLowerCase();
 	const matchesQuery =
