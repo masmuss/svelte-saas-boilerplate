@@ -1,8 +1,18 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { inviteMemberSchema, organizationRoles } from '#lib/features/iam/index.js';
+import {
+	countPendingInvitations,
+	findExistingInvitee,
+	getRemovalBlockReason,
+	getRoleChangeBlockReason,
+	inviteMemberSchema,
+	isAtSeatCapacity,
+	organizationRoles
+} from '#lib/features/iam/index.js';
 import { hasPermission } from '#lib/permissions.ts';
 import { auth } from '#lib/server/auth.ts';
+import { getAuthFailure } from '#lib/server/auth/errors.ts';
+import { requireUser } from '#lib/server/auth/guards.ts';
 import { toInvitationItem, toMemberItem } from '#lib/server/auth/members.ts';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
@@ -15,7 +25,8 @@ export const load: PageServerLoad = async (event) => {
 		return {
 			allowed: false,
 			canInvite: false,
-			canManage: false,
+			canChangeRole: false,
+			canRemove: false,
 			members: [],
 			invitations: [],
 			canResendInvitations: false,
@@ -32,8 +43,8 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		allowed: true,
 		canInvite: hasPermission(permissions, 'invitation:create'),
-		canManage:
-			hasPermission(permissions, 'member:update') && hasPermission(permissions, 'member:delete'),
+		canChangeRole: hasPermission(permissions, 'member:update'),
+		canRemove: hasPermission(permissions, 'member:delete'),
 		members: members.members.map((member) => toMemberItem(member)),
 		invitations: invitations.map((invitation) => toInvitationItem(invitation)),
 		canResendInvitations: hasPermission(permissions, 'invitation:create'),
@@ -53,14 +64,48 @@ export const actions: Actions = {
 
 		if (!form.valid) return fail(400, { form });
 
+		const [members, invitations] = await Promise.all([
+			auth.api.listMembers({ headers: event.request.headers, query: { organizationId } }),
+			auth.api.listInvitations({ headers: event.request.headers, query: { organizationId } })
+		]);
+		const memberItems = members.members.map((member) => toMemberItem(member));
+		const invitationItems = invitations.map((invitation) => toInvitationItem(invitation));
+
+		const existing = findExistingInvitee(form.data.email, memberItems, invitationItems);
+		if (existing) {
+			form.errors.email = [
+				existing === 'member'
+					? 'This email already belongs to a member.'
+					: 'An invitation is already pending for this email.'
+			];
+			return fail(400, { form });
+		}
+
+		if (
+			isAtSeatCapacity(
+				event.locals.entitlements?.seats ?? 0,
+				memberItems.length,
+				countPendingInvitations(invitationItems)
+			)
+		) {
+			form.message = 'All seats are in use. Upgrade your plan or remove a member first.';
+			return fail(400, { form });
+		}
+
 		try {
-			await auth.api.createInvitation({
+			const invitation = await auth.api.createInvitation({
 				headers: event.request.headers,
 				body: { ...form.data, organizationId }
 			});
-			form.message = 'Invitation sent.';
-			return { form };
-		} catch {
+			return { form, invitation: { id: invitation.id, email: form.data.email } };
+		} catch (error) {
+			const message = error instanceof Error ? error.message : '';
+			if (/already/i.test(message)) {
+				form.errors.email = [
+					'This email already belongs to the organization or has an invitation.'
+				];
+				return fail(400, { form });
+			}
 			form.message = 'Could not send invitation.';
 			return fail(500, { form });
 		}
@@ -82,13 +127,25 @@ export const actions: Actions = {
 		}
 
 		try {
+			const members = await auth.api.listMembers({
+				headers: event.request.headers,
+				query: { organizationId }
+			});
+			const memberItems = members.members.map((member) => toMemberItem(member));
+			const target = memberItems.find((member) => member.id === memberId);
+			if (!target) return fail(404, { message: 'Member not found.' });
+
+			const blocked = getRoleChangeBlockReason(target, memberItems, role);
+			if (blocked) return fail(400, { message: blocked });
+
 			await auth.api.updateMemberRole({
 				headers: event.request.headers,
 				body: { memberId, role, organizationId }
 			});
 			return { success: true };
-		} catch {
-			return fail(500, { message: 'Could not update member role.' });
+		} catch (cause) {
+			const failure = getAuthFailure(cause, 'Could not update member role');
+			return fail(failure.status, { message: failure.message });
 		}
 	},
 
@@ -103,13 +160,26 @@ export const actions: Actions = {
 		if (typeof memberId !== 'string' || !memberId) return fail(400, { message: 'Missing member.' });
 
 		try {
+			const user = requireUser(event);
+			const members = await auth.api.listMembers({
+				headers: event.request.headers,
+				query: { organizationId }
+			});
+			const memberItems = members.members.map((member) => toMemberItem(member));
+			const target = memberItems.find((member) => member.id === memberId);
+			if (!target) return fail(404, { message: 'Member not found.' });
+
+			const blocked = getRemovalBlockReason(target, memberItems, user.id);
+			if (blocked) return fail(400, { message: blocked });
+
 			await auth.api.removeMember({
 				headers: event.request.headers,
 				body: { memberIdOrEmail: memberId, organizationId }
 			});
 			return { success: true };
-		} catch {
-			return fail(500, { message: 'Could not remove member.' });
+		} catch (cause) {
+			const failure = getAuthFailure(cause, 'Could not remove member');
+			return fail(failure.status, { message: failure.message });
 		}
 	},
 

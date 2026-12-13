@@ -7,3 +7,7 @@ export function notifySaved(message = 'Saved successfully'): void {
 export function notifyError(message = 'Something went wrong'): void {
 	toast.error(message);
 }
+
+export function notifyCopied(message = 'Copied to clipboard'): void {
+	toast.success(message);
+}

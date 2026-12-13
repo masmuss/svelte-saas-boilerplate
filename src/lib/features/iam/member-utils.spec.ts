@@ -4,7 +4,12 @@ import {
 	ALL_ROLES_FILTER,
 	filterMembers,
 	getInitials,
-	matchesMemberFilters
+	getRemovalBlockReason,
+	getRoleChangeBlockReason,
+	hasRole,
+	isLastOwner,
+	matchesMemberFilters,
+	splitRoles
 } from './member-utils.js';
 
 const member: MemberItem = {
@@ -32,5 +37,43 @@ describe('member utilities', () => {
 	it('filters a member collection', () => {
 		const other = { ...member, id: 'member-2', role: 'admin', name: 'Other Admin' };
 		expect(filterMembers([member, other], { query: '', role: 'admin' })).toEqual([other]);
+	});
+
+	it('splits multi-role strings and matches any held role', () => {
+		const multi = { ...member, role: 'owner, admin' };
+		expect(splitRoles(multi.role)).toEqual(['owner', 'admin']);
+		expect(hasRole(multi, 'admin')).toBe(true);
+		expect(matchesMemberFilters(multi, { query: '', role: 'admin' })).toBe(true);
+	});
+
+	it('detects the last owner', () => {
+		expect(isLastOwner(member, [member])).toBe(true);
+		expect(isLastOwner(member, [member, { ...member, id: 'member-2' }])).toBe(false);
+		expect(isLastOwner({ ...member, role: 'admin' }, [member])).toBe(false);
+	});
+
+	it('blocks unsafe role changes', () => {
+		expect(getRoleChangeBlockReason(member, [member], 'admin')).toBe(
+			'The last owner cannot be demoted.'
+		);
+		expect(getRoleChangeBlockReason(member, [member], 'owner')).toBe(
+			'This member already has that role.'
+		);
+
+		const multi = { ...member, id: 'member-2', role: 'owner,admin' };
+		expect(getRoleChangeBlockReason(multi, [member, multi], 'admin')).toContain('multiple roles');
+
+		const admin = { ...member, id: 'member-3', role: 'admin' };
+		expect(getRoleChangeBlockReason(admin, [member, admin], 'member')).toBeNull();
+	});
+
+	it('blocks unsafe removals', () => {
+		expect(getRemovalBlockReason(member, [member], 'user-1')).toBe('You cannot remove yourself.');
+		expect(getRemovalBlockReason(member, [member], 'user-2')).toBe(
+			'The last owner cannot be removed.'
+		);
+
+		const admin = { ...member, id: 'member-2', userId: 'user-2', role: 'admin' };
+		expect(getRemovalBlockReason(admin, [member, admin], 'user-1')).toBeNull();
 	});
 });

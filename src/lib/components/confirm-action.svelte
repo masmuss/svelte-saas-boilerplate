@@ -12,7 +12,9 @@
 		action,
 		fields,
 		variant = 'destructive',
-		toastMessage
+		toastMessage,
+		open = $bindable(false),
+		trigger = true
 	}: {
 		title: string;
 		description: string;
@@ -22,15 +24,20 @@
 		fields?: Snippet;
 		variant?: ButtonVariant;
 		toastMessage?: string;
+		/** Bind to open the dialog without rendering a trigger button. */
+		open?: boolean;
+		trigger?: boolean;
 	} = $props();
 </script>
 
-<AlertDialog.Root>
-	<AlertDialog.Trigger>
-		{#snippet child({ props })}
-			<Button {...props} {variant} size="sm" aria-label={triggerLabel}>{confirmLabel}</Button>
-		{/snippet}
-	</AlertDialog.Trigger>
+<AlertDialog.Root bind:open>
+	{#if trigger}
+		<AlertDialog.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} {variant} size="sm" aria-label={triggerLabel}>{confirmLabel}</Button>
+			{/snippet}
+		</AlertDialog.Trigger>
+	{/if}
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>{title}</AlertDialog.Title>
