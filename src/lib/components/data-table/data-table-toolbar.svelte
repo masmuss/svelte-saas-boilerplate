@@ -5,6 +5,7 @@
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import type { Snippet } from 'svelte';
 	import type { DataTableInstance } from './features.js';
+	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 
 	let {
 		table,
@@ -36,7 +37,10 @@
 					<MagnifyingGlassIcon aria-hidden="true" />
 				</InputGroup.Addon>
 			</InputGroup.Root>
-			{@render children?.()}
+			<div class="flex flex-wrap items-center gap-2">
+				{@render children?.()}
+				<DataTableColumnVisibility {table} />
+			</div>
 		</div>
 	</Card.Content>
 </Card.Root>
