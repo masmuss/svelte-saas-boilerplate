@@ -1,23 +1,25 @@
-<script lang="ts">
+<script lang="ts" generics="TData extends RowData">
+	import type { RowData } from '@tanstack/svelte-table';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import type { Snippet } from 'svelte';
+	import type { DataTableInstance } from './features.js';
 
 	let {
-		search,
-		onSearchChange,
-		placeholder,
-		ariaLabel,
+		table,
+		placeholder = 'Search...',
+		ariaLabel = 'Search table',
 		children
 	}: {
-		search: string;
-		onSearchChange: (value: string) => void;
-		placeholder: string;
-		ariaLabel: string;
+		table: DataTableInstance<TData>;
+		placeholder?: string;
+		ariaLabel?: string;
 		/** Filter controls rendered next to the search input. */
 		children?: Snippet;
 	} = $props();
+
+	const globalFilter = $derived(String(table.atoms.globalFilter.get() ?? ''));
 </script>
 
 <Card.Root class="py-0">
@@ -25,8 +27,8 @@
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<InputGroup.Root class="w-full sm:w-72">
 				<InputGroup.Input
-					value={search}
-					oninput={(event) => onSearchChange(event.currentTarget.value)}
+					value={globalFilter}
+					oninput={(event) => table.setGlobalFilter(event.currentTarget.value)}
 					{placeholder}
 					aria-label={ariaLabel}
 				/>

@@ -1,32 +1,25 @@
-<script lang="ts">
+<script lang="ts" generics="TData extends RowData">
+	import type { RowData } from '@tanstack/svelte-table';
 	import * as Pagination from '#lib/components/ui/pagination/index.js';
-	import { clampPage, getPageRange } from '#lib/pagination.js';
+	import { getPageRange } from '#lib/pagination.js';
+	import type { DataTableInstance } from './features.js';
 
-	let {
-		itemCount,
-		pageSize,
-		page = 1,
-		onPageChange
-	}: {
-		itemCount: number;
-		pageSize: number;
-		page?: number;
-		onPageChange?: (page: number) => void;
-	} = $props();
+	let { table }: { table: DataTableInstance<TData> } = $props();
 
-	const safePage = $derived(clampPage(page, itemCount, pageSize));
-	const range = $derived(getPageRange(itemCount, safePage, pageSize));
+	const pagination = $derived(table.atoms.pagination.get());
+	const rowCount = $derived(table.getRowCount());
+	const range = $derived(getPageRange(rowCount, pagination.pageIndex + 1, pagination.pageSize));
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
 	<p class="text-sm text-muted-foreground tabular-nums">
-		Showing {range.firstItem} to {range.lastItem} of {itemCount}
+		Showing {range.firstItem} to {range.lastItem} of {rowCount}
 	</p>
 	<Pagination.Root
-		count={itemCount}
-		perPage={pageSize}
-		page={safePage}
-		{onPageChange}
+		count={rowCount}
+		perPage={pagination.pageSize}
+		page={pagination.pageIndex + 1}
+		onPageChange={(next: number) => table.setPageIndex(next - 1)}
 		class="mx-0 w-auto"
 	>
 		{#snippet children({ pages, currentPage })}
